@@ -197,6 +197,57 @@ def main() -> None:
             400 if os.getenv("RAZORPAY_WEBHOOK_SECRET") else 503,
         )
 
+        # --- Phase 2: grounded suggestions ----------------------------------
+        suggestions = client.post(
+            f"/api/v1/resumes/{scratch.json()['id']}/suggestions", headers=student
+        )
+        _check("generate suggestions", suggestions, 200)
+        batch = suggestions.json()
+        if not batch.get("suggestions"):
+            raise SystemExit(f"FAIL suggestions were empty: {suggestions.text}")
+        if batch.get("grounding_status") not in {"grounded", "partially_grounded"}:
+            raise SystemExit(f"FAIL grounding status: {suggestions.text}")
+        if os.getenv("GEMINI_API_KEY"):
+            if batch.get("source") != "ai":
+                raise SystemExit(
+                    f"FAIL expected the AI path with a key present: {suggestions.text}"
+                )
+        else:
+            if batch.get("source") != "rules" or batch.get("fallback") is not True:
+                raise SystemExit(
+                    f"FAIL expected the rules fallback without a key: {suggestions.text}"
+                )
+            if not batch.get("notice"):
+                raise SystemExit("FAIL the fallback must carry a notice")
+        first_key = batch["suggestions"][0]["key"]
+        if not first_key:
+            raise SystemExit("FAIL every suggestion needs a feedback key")
+
+        latest = client.get(f"/api/v1/resumes/{scratch.json()['id']}/suggestions", headers=student)
+        _check("latest suggestions", latest, 200)
+        if latest.json().get("id") != batch.get("id"):
+            raise SystemExit(f"FAIL latest suggestions returned another batch: {latest.text}")
+
+        feedback = client.post(
+            f"/api/v1/resumes/{scratch.json()['id']}/suggestions/{batch['id']}/feedback",
+            json={"suggestion_key": first_key, "status": "applied"},
+            headers=student,
+        )
+        _check("suggestion feedback", feedback, 200)
+        if feedback.json().get("accepted_so_far", 0) < 1:
+            raise SystemExit(f"FAIL feedback was not counted: {feedback.text}")
+
+        metrics = client.get("/api/v1/admin/metrics/suggestions", headers=admin)
+        _check("suggestion metrics", metrics, 200)
+        if metrics.json().get("batches", 0) < 1:
+            raise SystemExit(f"FAIL metrics counted no batches: {metrics.text}")
+
+        _check(
+            "student blocked from suggestion metrics",
+            client.get("/api/v1/admin/metrics/suggestions", headers=student),
+            403,
+        )
+
         missing = client.get("/api/v1/me", headers={"X-Request-ID": "req_smoke"})
         if missing.headers.get("X-Request-ID") != "req_smoke":
             raise SystemExit("FAIL request id header was not echoed")

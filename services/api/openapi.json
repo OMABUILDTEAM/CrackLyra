@@ -83,6 +83,116 @@
         "title": "Finding",
         "type": "object"
       },
+      "GroundedSuggestion": {
+        "description": "A suggestion after validation, with its individual verdict.",
+        "properties": {
+          "evidence": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Evidence",
+            "type": "array"
+          },
+          "issues": {
+            "items": {
+              "$ref": "#/components/schemas/GroundingIssue"
+            },
+            "title": "Issues",
+            "type": "array"
+          },
+          "key": {
+            "default": "",
+            "title": "Key",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "rewrite_bullet",
+              "add_metric",
+              "strengthen_verb",
+              "add_section",
+              "keyword_gap",
+              "tighten_wording"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "original": {
+            "title": "Original",
+            "type": "string"
+          },
+          "proposed": {
+            "title": "Proposed",
+            "type": "string"
+          },
+          "rationale": {
+            "default": "",
+            "title": "Rationale",
+            "type": "string"
+          },
+          "section": {
+            "title": "Section",
+            "type": "string"
+          },
+          "status": {
+            "default": "grounded",
+            "enum": [
+              "grounded",
+              "partially_grounded",
+              "rejected"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "section",
+          "original",
+          "proposed"
+        ],
+        "title": "GroundedSuggestion",
+        "type": "object"
+      },
+      "GroundingIssue": {
+        "description": "Why a suggestion was flagged or rejected.",
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "rewrite_bullet",
+              "add_metric",
+              "strengthen_verb",
+              "add_section",
+              "keyword_gap",
+              "tighten_wording"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "ungrounded_terms": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Ungrounded Terms",
+            "type": "array"
+          }
+        },
+        "required": [
+          "kind",
+          "code",
+          "message"
+        ],
+        "title": "GroundingIssue",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -585,6 +695,229 @@
         "title": "Sections",
         "type": "object"
       },
+      "SuggestionFeedbackRequest": {
+        "description": "Student verdict on one suggestion, used for ATS quality metrics.",
+        "properties": {
+          "status": {
+            "enum": [
+              "applied",
+              "dismissed"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "suggestion_key": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Suggestion Key",
+            "type": "string"
+          }
+        },
+        "required": [
+          "suggestion_key",
+          "status"
+        ],
+        "title": "SuggestionFeedbackRequest",
+        "type": "object"
+      },
+      "SuggestionFeedbackResponse": {
+        "properties": {
+          "accepted_so_far": {
+            "title": "Accepted So Far",
+            "type": "integer"
+          },
+          "dismissed_so_far": {
+            "title": "Dismissed So Far",
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "applied",
+              "dismissed"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "suggestion_key": {
+            "title": "Suggestion Key",
+            "type": "string"
+          }
+        },
+        "required": [
+          "suggestion_key",
+          "status",
+          "accepted_so_far",
+          "dismissed_so_far"
+        ],
+        "title": "SuggestionFeedbackResponse",
+        "type": "object"
+      },
+      "SuggestionMetrics": {
+        "description": "Aggregate quality signals for the ATS lead.",
+        "properties": {
+          "acceptance_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Acceptance Rate"
+          },
+          "applied": {
+            "title": "Applied",
+            "type": "integer"
+          },
+          "batches": {
+            "title": "Batches",
+            "type": "integer"
+          },
+          "by_kind": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "By Kind",
+            "type": "object"
+          },
+          "dismissed": {
+            "title": "Dismissed",
+            "type": "integer"
+          },
+          "grounded": {
+            "title": "Grounded",
+            "type": "integer"
+          },
+          "partially_grounded": {
+            "title": "Partially Grounded",
+            "type": "integer"
+          },
+          "rejected": {
+            "title": "Rejected",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "batches",
+          "grounded",
+          "partially_grounded",
+          "rejected",
+          "applied",
+          "dismissed"
+        ],
+        "title": "SuggestionMetrics",
+        "type": "object"
+      },
+      "SuggestionsResponse": {
+        "description": "Result of a suggestion request.\n\n``fallback`` is True when the deterministic engine produced the result\nbecause AI was unavailable, unconfigured, or failed validation. The client\nrenders ``notice`` verbatim so the student knows why the text differs.",
+        "properties": {
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "engine_version": {
+            "title": "Engine Version",
+            "type": "string"
+          },
+          "fallback": {
+            "default": false,
+            "title": "Fallback",
+            "type": "boolean"
+          },
+          "grounding_status": {
+            "enum": [
+              "grounded",
+              "partially_grounded",
+              "rejected"
+            ],
+            "title": "Grounding Status",
+            "type": "string"
+          },
+          "grounding_summary": {
+            "additionalProperties": true,
+            "title": "Grounding Summary",
+            "type": "object"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "notice": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notice"
+          },
+          "prompt_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prompt Version"
+          },
+          "resume_id": {
+            "title": "Resume Id",
+            "type": "string"
+          },
+          "scan_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scan Id"
+          },
+          "source": {
+            "enum": [
+              "ai",
+              "rules"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "suggestions": {
+            "items": {
+              "$ref": "#/components/schemas/GroundedSuggestion"
+            },
+            "title": "Suggestions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "resume_id",
+          "source",
+          "engine_version",
+          "grounding_status",
+          "created_at"
+        ],
+        "title": "SuggestionsResponse",
+        "type": "object"
+      },
       "ValidationError": {
         "properties": {
           "ctx": {
@@ -634,6 +967,28 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/v1/admin/metrics/suggestions": {
+      "get": {
+        "description": "Acceptance metrics for the ATS lead (admin only).",
+        "operationId": "suggestion_metrics_api_v1_admin_metrics_suggestions_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuggestionMetrics"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Suggestion Metrics",
+        "tags": [
+          "suggestions"
+        ]
+      }
+    },
     "/api/v1/admin/whoami": {
       "get": {
         "description": "Guard-proof endpoint: only the admin role can reach it.",
@@ -1236,6 +1591,155 @@
         "summary": "Latest Scan",
         "tags": [
           "resumes"
+        ]
+      }
+    },
+    "/api/v1/resumes/{resume_id}/suggestions": {
+      "get": {
+        "operationId": "latest_suggestions_api_v1_resumes__resume_id__suggestions_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "resume_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Resume Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuggestionsResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Latest Suggestions",
+        "tags": [
+          "suggestions"
+        ]
+      },
+      "post": {
+        "description": "Generate grounded suggestions for a r\u00e9sum\u00e9.\n\nUses the latest scan as context when one exists, along with that scan's\n``jd_text`` for keyword-gap hints. This never fails because the AI provider\nis down: the deterministic engine takes over and the response says so.",
+        "operationId": "create_suggestions_api_v1_resumes__resume_id__suggestions_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "resume_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Resume Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuggestionsResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Suggestions",
+        "tags": [
+          "suggestions"
+        ]
+      }
+    },
+    "/api/v1/resumes/{resume_id}/suggestions/{suggestion_id}/feedback": {
+      "post": {
+        "description": "Record whether the student applied or dismissed one suggestion.\n\n``suggestion_key`` is the per-suggestion identifier returned alongside each\nsuggestion. Repeating feedback updates the existing row instead of appending,\nso a student toggling twice cannot inflate the acceptance rate.",
+        "operationId": "record_feedback_api_v1_resumes__resume_id__suggestions__suggestion_id__feedback_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "resume_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Resume Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "suggestion_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Suggestion Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SuggestionFeedbackRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuggestionFeedbackResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Record Feedback",
+        "tags": [
+          "suggestions"
         ]
       }
     },
