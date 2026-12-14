@@ -6,7 +6,10 @@ SQL schema, health endpoints, tests, and CI. Phase 1 adds the prototype spine:
 résumé upload/scan/export with a one-free-export allowance, and Razorpay
 test-mode payments. Phase 2 adds résumé intelligence: grounded AI suggestions
 that may rewrite existing text but can never introduce a fact, with a
-deterministic rule engine behind them when no model is available.
+deterministic rule engine behind them when no model is available. Phase 3 adds
+interviewer availability, the booking state machine, and money: a slot is held
+for ten minutes, paid for through a validated Razorpay event, and funded by
+exactly one credit in the entitlement ledger.
 
 ## Requirements
 
@@ -102,8 +105,23 @@ Endpoints today:
 | `GET` | `/api/v1/resumes/{id}/exports/{export_id}/download` | Re-download a previous export |
 | `POST` | `/api/v1/payments/orders` | Create a test-mode Razorpay order |
 | `GET` | `/api/v1/payments/orders/{id}` | Read one order |
+| `POST` | `/api/v1/payments/orders/{id}/simulate-capture` | Local/test only: confirm a stub capture |
 | `POST` | `/api/v1/payments/verify` | Verify the checkout signature |
 | `POST` | `/api/v1/payments/webhook` | HMAC-verified Razorpay webhook |
+| `POST` | `/api/v1/slots` | Publish an availability window (interviewer) |
+| `GET` | `/api/v1/slots` | List bookable slots, soonest first |
+| `GET` | `/api/v1/slots/mine` | An interviewer's own slots |
+| `GET` | `/api/v1/slots/{id}` | Read one slot |
+| `PATCH` | `/api/v1/slots/{id}` | Move or resize an unbooked slot |
+| `DELETE` | `/api/v1/slots/{id}` | Soft-cancel an unbooked slot |
+| `POST` | `/api/v1/bookings` | Hold a slot and fund it by credit, seat, or payment |
+| `GET` | `/api/v1/bookings` | The student's bookings |
+| `GET` | `/api/v1/bookings/interviewer` | Bookings against the caller's slots |
+| `GET` | `/api/v1/bookings/{id}` | Read one booking (student, interviewer, admin) |
+| `POST` | `/api/v1/bookings/{id}/cancel` | Cancel a future interview and return the credit |
+| `GET` | `/api/v1/entitlements` | Available interview credits and their ledger |
+| `GET` | `/api/v1/admin/reconciliation` | Paid orders vs credits; orphan check (admin) |
+| `POST` | `/api/v1/admin/maintenance/expire-holds` | Run the hold reaper now (admin) |
 
 ### Résumé flow
 
@@ -149,8 +167,32 @@ contract and its trade-offs.
 Without `RAZORPAY_KEY_ID`/`RAZORPAY_KEY_SECRET` the order endpoint returns
 `stub: true` plus a `stub_...` order id so the frontend can build checkout
 locally. With keys set, orders are created against the Razorpay test API and
-`/verify` checks the `order_id|payment_id` HMAC. Webhooks are insert-first on
-`payment_events.razorpay_event_id`, so replays answer `{"status": "duplicate"}`.
+`/verify` checks the `order_id|payment_id` HMAC **and** that the order id matches
+the order being verified. Webhooks are insert-first on
+`payment_events.razorpay_event_id`, so replays answer
+`{"status": "duplicate"}`.
+
+### Booking flow
+
+A slot has at most one active booking; the partial unique index and the GiST
+exclusion constraints decide races, so exactly one of two simultaneous requests
+wins and the loser gets `409 slot_unavailable`.
+
+- `funding: "entitlement"` spends an existing credit and confirms immediately.
+- `funding: "seat"` mints a `sponsored_seat` credit from the claimed seat and
+  confirms at ₹0.
+- `funding: "payment"` creates a pending order tied to the booking and holds the
+  slot for `SLOT_HOLD_MINUTES`. `payment.captured` (or `/verify`) mints the
+  credit and confirms; `payment.failed` releases the slot; a refund revokes an
+  unspent credit. Capture events are checked against the order's amount and
+  currency before anything is confirmed.
+
+A hold that lapses is released by `scripts/reap_holds.py` (run it from cron) or
+lazily when the slot is booked again. `Idempotency-Key` on `POST /bookings` and
+`POST /payments/orders` replays the first response instead of booking twice.
+`simulate-capture` is the local/test shortcut when no Razorpay keys exist.
+
+See [ADR 0011](../../docs/adr/0011-booking-state-machine.md).
 
 Every error uses one envelope:
 
@@ -221,7 +263,7 @@ services/api/
 │   ├── core/           # config, logging, errors, middleware, pagination, security
 │   ├── db/             # async engine/session and typed models
 │   ├── schemas/        # request/response models and shared envelopes
-│   ├── services/       # storage, PDF, ATS scan, export, Razorpay, suggestions
+│   ├── services/       # storage, PDF, ATS, export, Razorpay, suggestions, scheduling
 │   ├── factory.py      # app assembly (middleware, routers, lifespan)
 │   └── main.py         # uvicorn entrypoint
 ├── scripts/            # local DB lifecycle, seed, OpenAPI export, smoke test
@@ -240,6 +282,10 @@ services/api/
 - Roles live in `profiles.role`, never in JWT `user_metadata`.
 - Booking and slot races are decided by PostgreSQL constraints (exclusion
   constraints and partial unique indexes), not application locks.
+- A booking is funded by exactly one ledger row. `UNIQUE (source, source_ref_id)`
+  makes a replayed payment mint once; `entitlements_consumed_booking_uidx` makes
+  a booking consume at most one credit. See
+  [ADR 0011](../../docs/adr/0011-booking-state-machine.md).
 - Every AI suggestion is grounded against the résumé before it is stored, and
   the fallback engine cannot emit claims. See
   [ADR 0010](../../docs/adr/0010-grounded-suggestions.md).
