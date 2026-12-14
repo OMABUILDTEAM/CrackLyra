@@ -49,6 +49,17 @@ class Settings(BaseSettings):
     razorpay_webhook_secret: str = ""
     razorpay_amount_paise: int = 49900
 
+    # Résumé intelligence. Without a key the API stays fully functional and
+    # reports `ai_unavailable`; rule-based findings are still returned.
+    gemini_api_key: str = ""
+    gemini_model: str = "gemini-2.0-flash"
+    gemini_base_url: str = "https://generativelanguage.googleapis.com/v1beta"
+    gemini_timeout_seconds: float = 20.0
+    gemini_max_retries: int = 2
+    gemini_retry_backoff_seconds: float = 0.5
+    gemini_breaker_failures: int = 5
+    gemini_breaker_reset_seconds: int = 60
+
     slot_hold_minutes: int = 10
     seed_default_password: str = ""
 
@@ -78,6 +89,10 @@ class Settings(BaseSettings):
     @property
     def razorpay_enabled(self) -> bool:
         return bool(self.razorpay_key_id and self.razorpay_key_secret)
+
+    @property
+    def ai_enabled(self) -> bool:
+        return bool(self.gemini_api_key)
 
     @property
     def local_storage_root(self) -> Path:

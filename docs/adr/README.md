@@ -13,6 +13,7 @@ Short, numbered records of decisions that shape the RoleFizz backend.
 | [0007](0007-resume-extraction-and-scan.md) | Text-extraction-first résumé pipeline, decomposed scan |
 | [0008](0008-export-allowance-and-entitlements.md) | Free export allowance is a locked database fact |
 | [0009](0009-razorpay-test-mode-and-webhooks.md) | Razorpay test mode behind one adapter, idempotent webhooks |
+| [0010](0010-grounded-suggestions.md) | Suggestions are validated against the résumé, never trusted |
 
 Add a new record for decisions that change module boundaries, data ownership,
 authentication/authorization, money, or public API shape. Do not rewrite an

@@ -4,7 +4,9 @@ FastAPI backend for RoleFizz. Phase 0 built the foundation: configuration,
 logging, error contract, JWT verification, role guards, database session layer,
 SQL schema, health endpoints, tests, and CI. Phase 1 adds the prototype spine:
 résumé upload/scan/export with a one-free-export allowance, and Razorpay
-test-mode payments.
+test-mode payments. Phase 2 adds résumé intelligence: grounded AI suggestions
+that may rewrite existing text but can never introduce a fact, with a
+deterministic rule engine behind them when no model is available.
 
 ## Requirements
 
@@ -92,6 +94,10 @@ Endpoints today:
 | `PATCH` | `/api/v1/resumes/{id}` | Edit text or structured JSON |
 | `POST` | `/api/v1/resumes/{id}/scan` | Readability + section + JD-match scan |
 | `GET` | `/api/v1/resumes/{id}/scans/latest` | Most recent scan |
+| `POST` | `/api/v1/resumes/{id}/suggestions` | Generate a grounded suggestion batch |
+| `GET` | `/api/v1/resumes/{id}/suggestions` | Latest persisted batch |
+| `POST` | `/api/v1/resumes/{id}/suggestions/{sid}/feedback` | Record accept/dismiss per suggestion |
+| `GET` | `/api/v1/admin/metrics/suggestions` | Acceptance metrics (admin only) |
 | `POST` | `/api/v1/resumes/{id}/export` | Build an ATS-friendly PDF |
 | `GET` | `/api/v1/resumes/{id}/exports/{export_id}/download` | Re-download a previous export |
 | `POST` | `/api/v1/payments/orders` | Create a test-mode Razorpay order |
@@ -114,6 +120,29 @@ Endpoints today:
 Downloads are served by the API (`signed_url` is `null` for local storage), so
 `download_url` points at the authenticated download route. On Supabase the
 response carries a short-lived signed URL instead.
+
+### Suggestions
+
+`POST /resumes/{id}/suggestions` builds one batch, stores it, and returns it.
+Two rules govern the output:
+
+- **Nothing may be invented.** Every proposal is checked against the résumé's own
+  text before it is stored: a new number, employer, technology, degree, or
+  citation is removed. A proposal that only partly survives is returned as
+  `partially_grounded`; one that adds more than it keeps is `rejected` and
+  dropped. If the whole batch fails, the deterministic engine takes over.
+- **AI is optional.** With `GEMINI_API_KEY` set the model is asked for structured
+  JSON; without it (or on timeout, 5xx, safety block, or malformed output) the
+  response falls back to rule-based findings with `fallback: true` and a
+  `notice` explaining the downgrade. The status code is 200 either way.
+
+Each suggestion carries a stable `key` derived from its content. Feedback is an
+upsert on `(suggestion_id, suggestion_key)`, so toggling accept → dismiss updates
+one row instead of counting twice; `GET /admin/metrics/suggestions` reports
+acceptance against those rows.
+
+See [ADR 0010](../../docs/adr/0010-grounded-suggestions.md) for the grounding
+contract and its trade-offs.
 
 ### Payments
 
@@ -168,6 +197,14 @@ uv run python scripts/smoke.py --base-url http://127.0.0.1:8000
 | `RAZORPAY_KEY_SECRET` | no | Checkout signature secret |
 | `RAZORPAY_WEBHOOK_SECRET` | no | Webhook HMAC secret |
 | `RAZORPAY_AMOUNT_PAISE` | no | Price in paise (default 49900 = ₹499) |
+| `GEMINI_API_KEY` | no | Enables the AI editor; blank means rules-only |
+| `GEMINI_MODEL` | no | Model id (default `gemini-2.0-flash`) |
+| `GEMINI_BASE_URL` | no | REST base URL (default Google `v1beta`) |
+| `GEMINI_TIMEOUT_SECONDS` | no | Per-call timeout (default 20) |
+| `GEMINI_MAX_RETRIES` | no | Retries for 408/429/5xx (default 2) |
+| `GEMINI_RETRY_BACKOFF_SECONDS` | no | Base delay, doubled per attempt (default 0.5) |
+| `GEMINI_BREAKER_FAILURES` | no | Consecutive failures before the breaker opens (default 5) |
+| `GEMINI_BREAKER_RESET_SECONDS` | no | Cooldown before a probe call (default 60) |
 | `SLOT_HOLD_MINUTES` | no | Booking hold window (default 10) |
 | `LOG_LEVEL` | no | `DEBUG`, `INFO`, `WARNING`, `ERROR` |
 
@@ -184,7 +221,7 @@ services/api/
 │   ├── core/           # config, logging, errors, middleware, pagination, security
 │   ├── db/             # async engine/session and typed models
 │   ├── schemas/        # request/response models and shared envelopes
-│   ├── services/       # storage, PDF extraction, ATS scan, PDF export, Razorpay
+│   ├── services/       # storage, PDF, ATS scan, export, Razorpay, suggestions
 │   ├── factory.py      # app assembly (middleware, routers, lifespan)
 │   └── main.py         # uvicorn entrypoint
 ├── scripts/            # local DB lifecycle, seed, OpenAPI export, smoke test
@@ -203,6 +240,9 @@ services/api/
 - Roles live in `profiles.role`, never in JWT `user_metadata`.
 - Booking and slot races are decided by PostgreSQL constraints (exclusion
   constraints and partial unique indexes), not application locks.
+- Every AI suggestion is grounded against the résumé before it is stored, and
+  the fallback engine cannot emit claims. See
+  [ADR 0010](../../docs/adr/0010-grounded-suggestions.md).
 
 ## Deployment
 

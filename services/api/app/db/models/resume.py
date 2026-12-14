@@ -91,6 +91,67 @@ class ResumeScan(Base):
     )
 
 
+class AiSuggestion(Base):
+    __tablename__ = "ai_suggestions"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        PGUUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()")
+    )
+    resume_id: Mapped[uuid.UUID] = mapped_column(
+        PGUUID(as_uuid=True),
+        ForeignKey("resume_versions.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    scan_id: Mapped[uuid.UUID | None] = mapped_column(
+        PGUUID(as_uuid=True), ForeignKey("resume_scans.id", ondelete="SET NULL")
+    )
+    model: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("''"))
+    prompt_version: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("''"))
+    engine_version: Mapped[str] = mapped_column(
+        Text, nullable=False, server_default=text("'grounding-v1'")
+    )
+    source: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'ai'"))
+    fallback: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
+    notice: Mapped[str | None] = mapped_column(Text)
+    suggestions_json: Mapped[list[dict[str, Any]]] = mapped_column(
+        JSONB, nullable=False, server_default=text("'[]'::jsonb")
+    )
+    grounding_status: Mapped[str] = mapped_column(
+        Text, nullable=False, server_default=text("'grounded'")
+    )
+    grounding_summary: Mapped[dict[str, Any]] = mapped_column(
+        JSONB, nullable=False, server_default=text("'{}'::jsonb")
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+class SuggestionFeedback(Base):
+    __tablename__ = "suggestion_feedback"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        PGUUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()")
+    )
+    suggestion_id: Mapped[uuid.UUID] = mapped_column(
+        PGUUID(as_uuid=True),
+        ForeignKey("ai_suggestions.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    student_id: Mapped[uuid.UUID] = mapped_column(
+        PGUUID(as_uuid=True), ForeignKey("profiles.id", ondelete="CASCADE"), nullable=False
+    )
+    suggestion_key: Mapped[str] = mapped_column(Text, nullable=False)
+    kind: Mapped[str] = mapped_column(Text, nullable=False)
+    status: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
 class ExportEvent(Base):
     __tablename__ = "export_events"
 
