@@ -2,7 +2,7 @@ services:
   - type: web
     name: rolefizz-api
     runtime: docker
-    plan: starter
+    plan: free
     region: singapore
     rootDir: services/api
     dockerfilePath: ./Dockerfile
