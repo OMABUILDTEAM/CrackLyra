@@ -37,7 +37,11 @@ class Settings(BaseSettings):
     database_direct_url: str = ""
 
     storage_backend: StorageBackend = "local"
-    storage_local_root: str = str((API_ROOT.parents[1] if len(API_ROOT.parents) > 1 else API_ROOT) / ".localdb" / "storage")
+    storage_local_root: str = str(
+        (API_ROOT.parents[1] if len(API_ROOT.parents) > 1 else API_ROOT)
+        / ".localdb"
+        / "storage"
+    )
     storage_bucket_resumes: str = "resumes"
     signed_url_ttl_seconds: int = 600
 
