@@ -1,13 +1,14 @@
-# RoleFizz Product Requirements Document (PRD)
+# CrackLyra Product Requirements Document (PRD)
 
-**Status:** Draft for 12-week launch | **Target Audience:** Product, Engineering, QA, and College Operations  
+**Status:** Active Build (Synced with `OMABUILDTEAM/CrackLyra` as of 18 Dec 2026) | **Target Audience:** Product, Engineering, QA, and College Operations  
+**Working Name Note:** *CrackLyra* is the working product name (repository: `CrackLyra`). The final public brand name is being finalized before the March 2027 release.  
 **Related Docs:** [02-portals-and-workflows.md](./02-portals-and-workflows.md) | [03-technical-architecture.md](./03-technical-architecture.md) | [04-delivery-and-testing.md](./04-delivery-and-testing.md)
 
 ---
 
 ## 1. Plain-English Overview
 
-RoleFizz is a web-first career preparation platform for students in India. It starts with a focused cohort of **50–100 students per month**.
+CrackLyra is a web-first career preparation platform for students in India. It starts with a focused cohort of **50–100 students per month**.
 
 ### Running Example: Priya
 Across all four documents, we follow **Priya**, a **final-year undergraduate student** in India preparing for a **junior developer interview**. Priya has built two college projects, has no formal industry work experience, and wants to know if her résumé will pass recruiter screening and how she will perform in a real technical interview.
@@ -18,28 +19,28 @@ Across all four documents, we follow **Priya**, a **final-year undergraduate stu
 
 ### Why the Model Works
 * **Free Offer (Lead & Value):** Every student gets **one free ATS-friendly résumé** (*ATS = Applicant Tracking System*, software employers use to scan and filter CVs). Priya can start from scratch or upload an existing CV, fix any text extraction errors, review clear suggestions, and download a clean, readable PDF.
-* **Why a Student Pays:** Once Priya's résumé is ready, she wants real human validation. She pays in **INR (Indian Rupees)** for a **live practice interview** with a real human interviewer inside RoleFizz, followed by a reviewed report and specific practice exercises.
+* **Why a Student Pays:** Once Priya's résumé is ready, she wants real human validation. She pays in **INR (Indian Rupees)** for a **live practice interview** with a real human interviewer inside CrackLyra, followed by a reviewed report and specific practice exercises.
 * **Why a College Sponsors Seats:** A college can buy or sponsor seats for a **cohort** (a specific batch of students, such as "Class of 2027"). Sponsored students bypass individual payment, and the college sees aggregate attendance and progress without invading individual interview privacy.
 
 ### What a Successful First Release Delivers
 A working, reliable web application where:
 1. A student signs in, builds or uploads one résumé, reviews honest ATS and job-description checks, and downloads a readable PDF.
 2. A student books a live human interview (by paying via Razorpay or using a college-sponsored seat) in **IST (Indian Standard Time)**.
-3. The student and interviewer meet in an embedded video room inside RoleFizz (with video recording turned **off**), and the interviewer publishes a reviewed feedback report and improvement plan.
+3. The student and interviewer meet in an embedded video room inside CrackLyra (with video recording turned **off**), and the interviewer publishes a reviewed feedback report and improvement plan.
 4. An unsuccessful first attempt unlocks **one included retry** under the working package rule.
 
 ---
 
 ## 2. Scope: Approved vs. Proposed vs. Future
 
-> **Note:** No application code exists in this repository yet. Proposed folder paths and provider choices below are architectural proposals, not evidence of completed features.
+> **Implementation Status (18 Dec 2026):** Backend Phase 0 (foundation, auth/RBAC, migrations `0001`–`0011`), Phase 1 (résumé scan/export, Razorpay test-mode), and Phase 2 (grounded Gemini suggestions + deterministic fallback) are merged in `dev`. Phase 3 (booking state machine, 10-min slot holds, validated payments, entitlement ledger) is built on `feat/phase-3-booking-payments`. The Next.js frontend (`apps/web`) is still placeholder folders only.
 
 | Category | Item | Status | Notes |
 | :--- | :--- | :--- | :--- |
 | **Platform** | Web-first application (Next.js + FastAPI + Supabase) | **Approved** | Desktop and mobile-web browsers; no native app at launch. |
 | **Free Résumé** | 1 free ATS-friendly résumé (upload or build from scratch) + PDF export | **Approved** | Failed exports must not consume the free allowance. |
 | **Free Résumé Edits** | Free edits and repeat PDF downloads of that same 1st résumé | **Proposed** | Recommended working policy; confirm before launch. |
-| **Paid Interview** | Live human interview inside RoleFizz + reviewed report + exercises | **Approved** | Video recording is **off** for release 1. |
+| **Paid Interview** | Live human interview inside CrackLyra + reviewed report + exercises | **Approved** | Video recording is **off** for release 1. |
 | **Retry Policy** | 1 paid attempt + 1 included retry after an unsuccessful 1st attempt | **Working Rule** | Open decision vs. "2 compulsory rounds" (see Section 5). |
 | **Payments** | INR checkout via Razorpay; college-sponsored seats bypass payment | **Approved** | Prototype uses Razorpay test mode. |
 | **Video & AI Providers** | Daily (embedded video) and Gemini (text suggestions & feedback drafts) | **Proposed** | Selected for initial build; subject to prototype verification. |
@@ -65,10 +66,10 @@ Each requirement below is defined **once** here and referenced by its ID in the 
 
 ### `REQ-03`: Honest, Grounded Résumé Checks
 * **User Need:** A student needs to know why a résumé might be rejected and how well it fits a specific job, without fake scores or invented skills.
-* **Business Rule:** RoleFizz runs two separate checks:
+* **Business Rule:** CrackLyra runs two separate checks:
   1. **Document Readability & Section Checks:** Formatting, readable text extraction, contact info, education, skills, and project/experience sections.
   2. **Job Description (JD) Match:** Keyword and skill overlap against a job description the student pastes.
-  The RoleFizz score is explicitly labeled an **estimate**. AI suggestions must only rewrite or organize **facts the student provided**—never invent employers, degrees, or skills.
+  The CrackLyra score is explicitly labeled an **estimate**. AI suggestions must only rewrite or organize **facts the student provided**—never invent employers, degrees, or skills.
 * **Acceptance Condition:** When Priya (who has no work experience) pastes a "Junior Developer" JD, the UI displays Readability/Section findings separately from JD Match findings, labels the score as an estimate, and AI suggestions only reference her listed degree and college projects.
 
 ### `REQ-04`: Live Human Interview Booking (INR & IST)
@@ -98,7 +99,7 @@ Each requirement below is defined **once** here and referenced by its ID in the 
 
 ### `REQ-09`: Technical Events & Interrupted Sessions (No Auto-Cheating Scores)
 * **User Need:** Real-world internet drops or muted mics happen; students need a fair way to explain issues rather than being automatically penalized.
-* **Business Rule:** A hidden browser tab, lost connection, or muted microphone may log a **technical event** with a timestamp. RoleFizz **must not** compute automatic cheating scores from gaze, background noise, or tab switches, and **must not** promise browser-extension detection. Students can submit brief context for an interruption, and Admin/Support reviews interrupted sessions to decide whether to restore an attempt.
+* **Business Rule:** A hidden browser tab, lost connection, or muted microphone may log a **technical event** with a timestamp. CrackLyra **must not** compute automatic cheating scores from gaze, background noise, or tab switches, and **must not** promise browser-extension detection. Students can submit brief context for an interruption, and Admin/Support reviews interrupted sessions to decide whether to restore an attempt.
 * **Acceptance Condition:** If the student's Wi-Fi drops for 3 minutes during the interview, a `connection_lost` event is logged, no cheating score is shown anywhere, the student sees a form to explain what happened, and Admin can view the session under "Interrupted Sessions" and mark it for reschedule if valid.
 
 ### `REQ-10`: Human-Reviewed Feedback & Exercises

@@ -1,9 +1,9 @@
-# RoleFizz Technical Architecture
+# CrackLyra Technical Requirements & Architecture (TRD)
 
-**Status:** Proposed starter architecture for 12-week launch | **Source:** Aligned with the RoleFizz Platform Architecture diagram and [01-product-requirements.md](./01-product-requirements.md)  
+**Status:** Active Backend Build (Synced with `OMABUILDTEAM/CrackLyra` on 18 Dec 2026) | **Source:** [01-product-requirements.md](./01-product-requirements.md) and `docs/adr/`  
 **Related Docs:** [01-product-requirements.md](./01-product-requirements.md) | [02-portals-and-workflows.md](./02-portals-and-workflows.md) | [04-delivery-and-testing.md](./04-delivery-and-testing.md)
 
-> **Important:** No application code or starter folders exist in this repository yet. The folder tree, API paths, and provider choices below are **proposed** implementation plans, not evidence of built software.
+> **Current Repo Reality (18 Dec 2026):** `services/api/` (FastAPI) has Phase 0–2 merged on `dev` and Phase 3 on `feat/phase-3-booking-payments`, backed by SQL migrations `0001`–`0013` and ADRs `0001`–`0011`. `apps/web/` (Next.js) still contains placeholder `.gitkeep` folders only.
 
 ---
 
@@ -28,33 +28,38 @@ flowchart TB
 
 ---
 
-## 2. Proposed Starter Folder Tree
-
-Because this repository currently contains only documentation and the platform diagram, the team should create the following monorepo layout:
+## 2. Actual Repository Folder Tree (`CrackLyra`)
 
 ```text
-rolefizz/
+CrackLyra/
 ├── docs/
-│   └── rolefizz/                 # These 5 handoff documents
+│   ├── adr/                      # Architecture Decision Records (0001–0011)
+│   └── cracklyra/                 # PRD, UI/UX & App Flow, TRD, Delivery & QA docs
 ├── apps/
-│   └── web/                      # Next.js (App Router) frontend
+│   └── web/                      # Next.js (App Router) — placeholder folders only (.gitkeep)
 │       ├── app/
-│       │   ├── (public)/         # Landing, pricing, sign-in
+│       │   ├── (public)/         # Landing, waitlist, mock jobs, sign-in
 │       │   ├── student/          # Student portal pages
 │       │   ├── interviewer/      # Interviewer portal pages
 │       │   ├── admin/            # Admin portal pages
 │       │   └── college/          # College portal pages
 │       ├── components/           # Shared UI, device check, PDF preview
 │       └── lib/                  # API client, Supabase auth helper, IST formatter
-└── services/
-    └── api/                      # FastAPI backend
-        ├── app/
-        │   ├── main.py           # FastAPI app & health check
-        │   ├── core/             # Auth JWT verification, role guards, config
-        │   ├── routers/          # resumes, bookings, payments, interviews, colleges, admin
-        │   ├── services/         # ATS scanner, PDF exporter, Razorpay, Daily, Gemini
-        │   └── db/               # Postgres models & migrations
-        └── tests/                # Pytest suite mapped to REQ-01..REQ-10
+├── services/
+│   └── api/                      # FastAPI backend (Python 3.12 + uv + Ruff + Mypy)
+│       ├── app/
+│       │   ├── main.py           # FastAPI entry point
+│       │   ├── factory.py        # App factory, middleware, error handlers
+│       │   ├── core/             # Config, security (JWT/RBAC), pagination, timezones
+│       │   ├── api/v1/routes/    # admin, bookings, entitlements, health, me, payments, resumes, slots, suggestions
+│       │   ├── db/models/        # audit, college, commerce, enums, profile, resume, scheduling
+│       │   ├── schemas/          # ats, common, me, resume, scheduling, suggestions
+│       │   └── services/         # ats, booking, checkout, entitlements, export, gemini, grounding, idempotency, pdf, razorpay, rules, slots, storage, suggestions
+│       ├── scripts/              # dev_db.py (portable PG16), seed_dev.py, export_openapi.py, smoke.py
+│       └── tests/                # Pytest suite (auth, bookings, payments, resumes, grounding, rules, constraints)
+├── supabase/
+│   └── migrations/               # SQL-first migrations (0001–0013: schema, RLS deny-all, storage, booking_payments)
+└── render.yaml                   # Render free-plan API deployment config
 ```
 
 ---
