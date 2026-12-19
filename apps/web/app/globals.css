@@ -1,0 +1,112 @@
+@import "tailwindcss";
+
+:root {
+  --surface-canvas: #faf9f6;
+  --surface-card: #ffffff;
+  --surface-muted: #f2f0eb;
+  --surface-ink: #101418;
+  --surface-ink-elevated: #171c22;
+
+  --ink-primary: #101418;
+  --ink-secondary: #4b525c;
+  --ink-muted: #6e7580;
+  --ink-inverse: #f7f6f2;
+  --ink-inverse-muted: #a1a8b3;
+
+  --border-subtle: #e6e3dc;
+  --border-strong: #d4d0c7;
+
+  --accent: #0f6a62;
+  --accent-hover: #0b524c;
+  --accent-soft: #eaf5f3;
+  --accent-border: #c8e3de;
+
+  --status-ok: #047857;
+  --status-ok-bg: #ecfdf5;
+  --status-warn: #b45309;
+  --status-warn-bg: #fef3c7;
+}
+
+@theme inline {
+  --color-canvas: var(--surface-canvas);
+  --color-card: var(--surface-card);
+  --color-stone-soft: var(--surface-muted);
+  --color-ink: var(--surface-ink);
+  --color-ink-elevated: var(--surface-ink-elevated);
+  --color-ink-secondary: var(--ink-secondary);
+  --color-ink-muted: var(--ink-muted);
+  --color-line: var(--border-subtle);
+  --color-line-strong: var(--border-strong);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-border: var(--accent-border);
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--surface-canvas);
+  color: var(--ink-primary);
+  font-family: var(--font-sans);
+  overflow-x: hidden;
+}
+
+/* Subtle architectural grid used only on feature accents and dark CTA */
+.bg-hairline-grid {
+  background-image:
+    linear-gradient(to right, rgba(16, 20, 24, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(16, 20, 24, 0.04) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+.bg-hairline-grid-dark {
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-up {
+  animation: fadeUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-fade-up-delay-1 {
+  animation: fadeUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both;
+}
+
+.animate-fade-up-delay-2 {
+  animation: fadeUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.16s both;
+}
+
+.animate-fade-up-delay-3 {
+  animation: fadeUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.24s both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .animate-fade-up,
+  .animate-fade-up-delay-1,
+  .animate-fade-up-delay-2,
+  .animate-fade-up-delay-3 {
+    animation: none;
+  }
+}
