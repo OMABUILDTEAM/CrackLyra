@@ -1,7 +1,11 @@
 from fastapi import APIRouter
 
-from app.api.v1.routes import admin, me
+from app.api.v1.routes import admin, me, payments, resumes, suggestions
 
 api_router = APIRouter()
 api_router.include_router(me.router)
 api_router.include_router(admin.router)
+api_router.include_router(resumes.router)
+api_router.include_router(suggestions.router)
+api_router.include_router(suggestions.admin_router)
+api_router.include_router(payments.router)

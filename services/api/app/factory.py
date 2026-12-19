@@ -12,6 +12,8 @@ from app.core.logging import configure_logging
 from app.core.middleware import RequestContextMiddleware
 from app.core.security import TokenVerifier
 from app.db.session import configure_database, dispose_database
+from app.services.gemini import GeminiClient
+from app.services.storage import build_storage
 
 
 @asynccontextmanager
@@ -39,6 +41,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     app.state.settings = settings
     app.state.token_verifier = TokenVerifier(settings)
+    app.state.storage = build_storage(settings)
+    # Always present so routes can report `ai_unavailable` instead of a 500;
+    # `GeminiClient.suggest` refuses to call out when no key is configured.
+    app.state.gemini = GeminiClient(settings)
 
     # Added first so RequestContextMiddleware (added last) wraps CORS responses too.
     app.add_middleware(

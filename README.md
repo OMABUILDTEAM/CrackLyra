@@ -14,6 +14,8 @@
 
 </div>
 
+> **Note on the name:** RoleFizz is our working name. The final public name is being finalised and will be updated here once it is decided.
+
 ---
 
 ## What RoleFizz Delivers
@@ -40,7 +42,7 @@ RoleFizz launches with a focused cohort of **50–100 students per month** (indi
 
 ## Repository File Structure
 
-> **Status:** Phase 0 backend foundation is implemented. See
+> **Status (14 Dec 2026):** Phase 1 prototype spine (PR #2) and Phase 2 resume intelligence / grounded resume suggestions (PR #3) are merged into `dev`. This work is on `dev` only — it is not in `main` and not in production. The Phase 0 backend foundation is also implemented. See
 > [`services/api/README.md`](./services/api/README.md) for local setup, the API
 > contract, tests, and CI, and [`docs/adr/`](./docs/adr/) for the architecture
 > decisions behind it.
@@ -101,6 +103,78 @@ flowchart LR
     API --> Daily["Daily (Proposed)\nLive Video · Recording OFF"]
     API --> Gemini["Gemini (Proposed)\nGrounded Edits · Feedback Drafts"]
 ```
+
+---
+
+## Branch Workflow (Please Follow This)
+
+We use three kinds of branches. Please read this before you start work.
+
+- **`main` is the safe / production branch.** Nobody pushes or merges into `main` except Gandhi, and only from `dev` when `dev` is stable.
+- **`dev` is the integration / preview branch.** Daily work lands here first.
+- **Feature branches** are where each person does their work. Create your feature branch from `dev`, for example `feat/<short-name>`.
+
+Direct pushes to `dev` and `main` are blocked by rulesets. Always use a pull request.
+
+For every task, do this:
+
+```bash
+git checkout dev
+git pull
+git checkout -b feat/your-feature
+```
+
+Then make your changes, commit them, and push your branch:
+
+```bash
+git add .
+git commit -m "feat: short description of your change"
+git push -u origin feat/your-feature
+```
+
+Then open a pull request on GitHub with **base branch `dev`** — never into `main`. Gandhi will check the pull request and merge it into `dev`.
+
+---
+
+## Getting Started
+
+### Backend (`services/api`)
+
+These commands are from `services/api/README.md` on `dev`:
+
+```bash
+cd services/api
+uv sync --all-groups
+uv run pytest
+```
+
+See [`services/api/README.md`](./services/api/README.md) for the full local setup, API contract, tests and CI details.
+
+### Frontend (`apps/web`)
+
+`apps/web` currently contains the `app/`, `components/` and `lib/` folders. There is no `package.json` in `apps/web` on `dev` yet, so there is no verified frontend install or run command to list here. We will add the exact commands once they are in the repo — please do not guess them.
+
+---
+
+## 20 December 2026 Prototype Target
+
+This is our next prototype target. These items are **not done yet** — they are the checklist to complete by 20 December 2026:
+
+- [ ] UI mockup ready, including a mock jobs list
+- [ ] Clicking "join interview" prompts the user to sign up
+- [ ] After sign-up, the interview-preparation and resume products are visible
+- [ ] Job-details setup defined
+- [ ] Better landing page with a waitlist
+
+---
+
+## Roadmap Dates
+
+- **By 14 December 2026:** final name, domains and social handles. The name is not final yet — RoleFizz is our working name, and the final public name will be updated in this README once it is decided.
+- **Next:** create the social accounts.
+- **1 January 2027:** content and marketing posting starts.
+- **March 2027:** release — the exact date is still to be decided.
+- **Logo:** to be finalised later.
 
 ---
 
