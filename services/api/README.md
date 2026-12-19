@@ -1,6 +1,6 @@
-# RoleFizz API
+# CrackLyra API
 
-FastAPI backend for RoleFizz. Phase 0 built the foundation: configuration,
+FastAPI backend for CrackLyra. Phase 0 built the foundation: configuration,
 logging, error contract, JWT verification, role guards, database session layer,
 SQL schema, health endpoints, tests, and CI. Phase 1 adds the prototype spine:
 résumé upload/scan/export with a one-free-export allowance, and Razorpay

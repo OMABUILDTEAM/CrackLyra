@@ -1,6 +1,6 @@
 # Architecture Decision Records
 
-Short, numbered records of decisions that shape the RoleFizz backend.
+Short, numbered records of decisions that shape the CrackLyra backend.
 
 | ADR | Decision |
 | :--- | :--- |
