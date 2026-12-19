@@ -16,6 +16,251 @@
         "title": "Body_upload_resume_api_v1_resumes_post",
         "type": "object"
       },
+      "BookingCreate": {
+        "properties": {
+          "funding": {
+            "default": "payment",
+            "enum": [
+              "entitlement",
+              "payment",
+              "seat"
+            ],
+            "title": "Funding",
+            "type": "string"
+          },
+          "seat_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seat Id"
+          },
+          "slot_id": {
+            "format": "uuid",
+            "title": "Slot Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "slot_id"
+        ],
+        "title": "BookingCreate",
+        "type": "object"
+      },
+      "BookingListResponse": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/BookingResponse"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items",
+          "count"
+        ],
+        "title": "BookingListResponse",
+        "type": "object"
+      },
+      "BookingResponse": {
+        "properties": {
+          "cancel_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancel Reason"
+          },
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "end_at_ist": {
+            "title": "End At Ist",
+            "type": "string"
+          },
+          "end_at_utc": {
+            "title": "End At Utc",
+            "type": "string"
+          },
+          "entitlement_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entitlement Id"
+          },
+          "funding": {
+            "title": "Funding",
+            "type": "string"
+          },
+          "hold_expires_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hold Expires At"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "interviewer_id": {
+            "title": "Interviewer Id",
+            "type": "string"
+          },
+          "order_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Id"
+          },
+          "payment": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OrderResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "seat_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seat Id"
+          },
+          "slot_id": {
+            "title": "Slot Id",
+            "type": "string"
+          },
+          "start_at_ist": {
+            "title": "Start At Ist",
+            "type": "string"
+          },
+          "start_at_utc": {
+            "title": "Start At Utc",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "student_id": {
+            "title": "Student Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "slot_id",
+          "student_id",
+          "interviewer_id",
+          "status",
+          "funding",
+          "start_at_utc",
+          "end_at_utc",
+          "start_at_ist",
+          "end_at_ist",
+          "created_at"
+        ],
+        "title": "BookingResponse",
+        "type": "object"
+      },
+      "EntitlementItem": {
+        "properties": {
+          "consumed_booking_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Consumed Booking Id"
+          },
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "source",
+          "status",
+          "created_at"
+        ],
+        "title": "EntitlementItem",
+        "type": "object"
+      },
+      "EntitlementSummary": {
+        "description": "What the frontend needs to decide between \"book\" and \"pay then book\".",
+        "properties": {
+          "available": {
+            "title": "Available",
+            "type": "integer"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/EntitlementItem"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "available"
+        ],
+        "title": "EntitlementSummary",
+        "type": "object"
+      },
       "ExportResponse": {
         "properties": {
           "allowance_remaining": {
@@ -465,6 +710,40 @@
         "title": "Readability",
         "type": "object"
       },
+      "ReconciliationResponse": {
+        "description": "DoD query: a paid order must always own exactly one entitlement.",
+        "properties": {
+          "confirmed_bookings_without_entitlement": {
+            "title": "Confirmed Bookings Without Entitlement",
+            "type": "integer"
+          },
+          "expired_holds_still_open": {
+            "title": "Expired Holds Still Open",
+            "type": "integer"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "paid_orders": {
+            "title": "Paid Orders",
+            "type": "integer"
+          },
+          "paid_orders_without_entitlement": {
+            "title": "Paid Orders Without Entitlement",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "paid_orders_without_entitlement",
+          "confirmed_bookings_without_entitlement",
+          "expired_holds_still_open",
+          "paid_orders",
+          "ok"
+        ],
+        "title": "ReconciliationResponse",
+        "type": "object"
+      },
       "ResumeDetail": {
         "properties": {
           "created_at": {
@@ -693,6 +972,152 @@
           "score"
         ],
         "title": "Sections",
+        "type": "object"
+      },
+      "SlotCreate": {
+        "properties": {
+          "end_at": {
+            "format": "date-time",
+            "title": "End At",
+            "type": "string"
+          },
+          "start_at": {
+            "format": "date-time",
+            "title": "Start At",
+            "type": "string"
+          },
+          "timezone": {
+            "default": "Asia/Kolkata",
+            "title": "Timezone",
+            "type": "string"
+          }
+        },
+        "required": [
+          "start_at",
+          "end_at"
+        ],
+        "title": "SlotCreate",
+        "type": "object"
+      },
+      "SlotListResponse": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SlotResponse"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items",
+          "count"
+        ],
+        "title": "SlotListResponse",
+        "type": "object"
+      },
+      "SlotResponse": {
+        "properties": {
+          "duration_minutes": {
+            "title": "Duration Minutes",
+            "type": "integer"
+          },
+          "end_at_ist": {
+            "title": "End At Ist",
+            "type": "string"
+          },
+          "end_at_utc": {
+            "title": "End At Utc",
+            "type": "string"
+          },
+          "hold_expires_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hold Expires At"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "interviewer_id": {
+            "title": "Interviewer Id",
+            "type": "string"
+          },
+          "interviewer_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Interviewer Name"
+          },
+          "start_at_ist": {
+            "title": "Start At Ist",
+            "type": "string"
+          },
+          "start_at_utc": {
+            "title": "Start At Utc",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "interviewer_id",
+          "status",
+          "start_at_utc",
+          "end_at_utc",
+          "start_at_ist",
+          "end_at_ist",
+          "duration_minutes"
+        ],
+        "title": "SlotResponse",
+        "type": "object"
+      },
+      "SlotUpdate": {
+        "properties": {
+          "end_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End At"
+          },
+          "start_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start At"
+          }
+        },
+        "title": "SlotUpdate",
         "type": "object"
       },
       "SuggestionFeedbackRequest": {
@@ -967,6 +1392,32 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/v1/admin/maintenance/expire-holds": {
+      "post": {
+        "description": "Run the hold reaper now. The cron script calls the same service.",
+        "operationId": "expire_holds_api_v1_admin_maintenance_expire_holds_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "integer"
+                  },
+                  "title": "Response Expire Holds Api V1 Admin Maintenance Expire Holds Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Expire Holds",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
     "/api/v1/admin/metrics/suggestions": {
       "get": {
         "description": "Acceptance metrics for the ATS lead (admin only).",
@@ -986,6 +1437,28 @@
         "summary": "Suggestion Metrics",
         "tags": [
           "suggestions"
+        ]
+      }
+    },
+    "/api/v1/admin/reconciliation": {
+      "get": {
+        "description": "DoD query: every paid order owns exactly one credit, no orphan bookings.",
+        "operationId": "reconciliation_api_v1_admin_reconciliation_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReconciliationResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Reconciliation",
+        "tags": [
+          "admin"
         ]
       }
     },
@@ -1023,6 +1496,216 @@
         ]
       }
     },
+    "/api/v1/bookings": {
+      "get": {
+        "operationId": "list_my_bookings_api_v1_bookings_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingListResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List My Bookings",
+        "tags": [
+          "scheduling"
+        ]
+      },
+      "post": {
+        "description": "Hold a slot, fund it from a credit/seat, or open a payment.\n\nSend `Idempotency-Key` to make a retried request safe: the first response is\nstored and replayed instead of creating a second booking or order.",
+        "operationId": "create_booking_api_v1_bookings_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "idempotency-key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BookingCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Booking",
+        "tags": [
+          "scheduling"
+        ]
+      }
+    },
+    "/api/v1/bookings/interviewer": {
+      "get": {
+        "description": "Interviews booked against this interviewer's slots.",
+        "operationId": "list_interviewer_bookings_api_v1_bookings_interviewer_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingListResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Interviewer Bookings",
+        "tags": [
+          "scheduling"
+        ]
+      }
+    },
+    "/api/v1/bookings/{booking_id}": {
+      "get": {
+        "operationId": "get_booking_api_v1_bookings__booking_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "booking_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Booking Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Booking",
+        "tags": [
+          "scheduling"
+        ]
+      }
+    },
+    "/api/v1/bookings/{booking_id}/cancel": {
+      "post": {
+        "description": "Cancel a future interview. The credit that funded it is returned.",
+        "operationId": "cancel_booking_api_v1_bookings__booking_id__cancel_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "booking_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Booking Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Cancel Booking",
+        "tags": [
+          "scheduling"
+        ]
+      }
+    },
+    "/api/v1/entitlements": {
+      "get": {
+        "description": "What the student can spend right now, plus the ledger behind it.",
+        "operationId": "list_entitlements_api_v1_entitlements_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EntitlementSummary"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Entitlements",
+        "tags": [
+          "payments"
+        ]
+      }
+    },
     "/api/v1/me": {
       "get": {
         "operationId": "me_api_v1_me_get",
@@ -1046,8 +1729,26 @@
     },
     "/api/v1/payments/orders": {
       "post": {
-        "description": "Create a test-mode Razorpay order in paise.\n\nWithout Razorpay keys the endpoint returns a clearly labelled stub so the\nfrontend can still build the checkout flow locally.",
+        "description": "Buy one interview credit (a standalone order, not tied to a booking).\n\nWithout Razorpay keys the endpoint returns a clearly labelled stub so the\nfrontend can build the checkout flow locally.",
         "operationId": "create_order_api_v1_payments_orders_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "idempotency-key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
         "responses": {
           "201": {
             "content": {
@@ -1058,6 +1759,16 @@
               }
             },
             "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
           }
         },
         "summary": "Create Order",
@@ -1109,9 +1820,64 @@
         ]
       }
     },
+    "/api/v1/payments/orders/{order_id}/simulate-capture": {
+      "post": {
+        "description": "Local/test only: pretend Razorpay captured this order.\n\nExists so the demo and smoke test can drive the full state machine without\nreal keys. It is unreachable whenever Razorpay is configured or the runtime is\nstaging/production.",
+        "operationId": "simulate_capture_api_v1_payments_orders__order_id__simulate_capture_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Order Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "title": "Response Simulate Capture Api V1 Payments Orders  Order Id  Simulate Capture Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Simulate Capture",
+        "tags": [
+          "payments"
+        ]
+      }
+    },
     "/api/v1/payments/verify": {
       "post": {
-        "description": "Verify the checkout signature and mark the order paid.",
+        "description": "Verify the checkout signature, then mark the order paid and fund its booking.",
         "operationId": "verify_payment_api_v1_payments_verify_post",
         "requestBody": {
           "content": {
@@ -1740,6 +2506,301 @@
         "summary": "Record Feedback",
         "tags": [
           "suggestions"
+        ]
+      }
+    },
+    "/api/v1/slots": {
+      "get": {
+        "description": "Bookable slots, soonest first. Lapsed holds are released before reading.",
+        "operationId": "list_slots_api_v1_slots_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "interviewer_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Interviewer Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "To"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SlotListResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Slots",
+        "tags": [
+          "scheduling"
+        ]
+      },
+      "post": {
+        "description": "Publish one availability window. Overlap is rejected by the database.",
+        "operationId": "create_slot_api_v1_slots_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SlotCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SlotResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Slot",
+        "tags": [
+          "scheduling"
+        ]
+      }
+    },
+    "/api/v1/slots/mine": {
+      "get": {
+        "description": "Every slot the interviewer owns, including held and booked ones.",
+        "operationId": "list_my_slots_api_v1_slots_mine_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SlotListResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List My Slots",
+        "tags": [
+          "scheduling"
+        ]
+      }
+    },
+    "/api/v1/slots/{slot_id}": {
+      "delete": {
+        "description": "Soft-cancel an unbooked slot; history is kept for the interviewer.",
+        "operationId": "cancel_slot_api_v1_slots__slot_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slot_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Slot Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SlotResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Cancel Slot",
+        "tags": [
+          "scheduling"
+        ]
+      },
+      "get": {
+        "operationId": "get_slot_api_v1_slots__slot_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slot_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Slot Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SlotResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Slot",
+        "tags": [
+          "scheduling"
+        ]
+      },
+      "patch": {
+        "operationId": "update_slot_api_v1_slots__slot_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slot_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Slot Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SlotUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SlotResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Slot",
+        "tags": [
+          "scheduling"
         ]
       }
     },

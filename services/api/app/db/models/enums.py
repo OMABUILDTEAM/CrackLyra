@@ -29,4 +29,43 @@ ENTITLEMENT_STATUS = ENUM(
     "available", "consumed", "revoked", name="entitlement_status", create_type=False
 )
 
+SLOT_STATUS = ENUM(
+    "open",
+    "held",
+    "booked",
+    "cancelled",
+    name="slot_status",
+    create_type=False,
+)
+
+BOOKING_STATUS = ENUM(
+    "held",
+    "pending_payment",
+    "confirmed",
+    "completed",
+    "cancelled",
+    "no_show",
+    "rescheduled",
+    name="booking_status",
+    create_type=False,
+)
+
+ATTEMPT_OUTCOME = ENUM(
+    "pending",
+    "successful",
+    "unsuccessful",
+    "interrupted",
+    name="attempt_outcome",
+    create_type=False,
+)
+
+SEAT_STATUS = ENUM(
+    "available",
+    "claimed",
+    "used",
+    "revoked",
+    name="seat_status",
+    create_type=False,
+)
+
 OUTBOX_STATUS = ENUM("pending", "sent", "failed", name="outbox_status", create_type=False)

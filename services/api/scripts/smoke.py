@@ -10,7 +10,9 @@ from __future__ import annotations
 
 import argparse
 import os
+import random
 import sys
+import uuid
 from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
@@ -19,6 +21,7 @@ import jwt
 
 DEFAULT_SECRET = "rolefizz-local-dev-secret-change-me"
 STUDENT_ID = UUID("00000000-0000-0000-0000-000000000001")
+INTERVIEWER_ID = UUID("00000000-0000-0000-0000-000000000002")
 ADMIN_ID = UUID("00000000-0000-0000-0000-000000000003")
 
 RESUME_TEXT = """Priya Sharma
@@ -245,6 +248,92 @@ def main() -> None:
         _check(
             "student blocked from suggestion metrics",
             client.get("/api/v1/admin/metrics/suggestions", headers=student),
+            403,
+        )
+
+        # --- Phase 3: availability, booking, payments -----------------------
+        interviewer = {"Authorization": f"Bearer {_token(INTERVIEWER_ID, secret)}"}
+        start = (
+            datetime.now(UTC) + timedelta(days=30, minutes=random.randint(0, 500_000))
+        ).replace(microsecond=0)
+        window = {
+            "start_at": start.isoformat(),
+            "end_at": (start + timedelta(hours=1)).isoformat(),
+        }
+        slot_response = client.post("/api/v1/slots", json=window, headers=interviewer)
+        _check("create slot", slot_response, 201)
+        slot = slot_response.json()
+        if not slot.get("start_at_ist", "").endswith("+05:30"):
+            raise SystemExit(f"FAIL slot was not serialized in IST: {slot_response.text}")
+
+        _check(
+            "student blocked from creating a slot",
+            client.post("/api/v1/slots", json=window, headers=student),
+            403,
+        )
+
+        book_headers = {**student, "Idempotency-Key": f"smoke-{uuid.uuid4().hex}"}
+        booking_response = client.post(
+            "/api/v1/bookings",
+            json={"slot_id": slot["id"], "funding": "payment"},
+            headers=book_headers,
+        )
+        _check("book slot", booking_response, 201)
+        booking = booking_response.json()
+        if booking.get("status") != "pending_payment":
+            raise SystemExit(f"FAIL payment booking must hold first: {booking_response.text}")
+        if not booking.get("payment", {}).get("stub"):
+            raise SystemExit(f"FAIL booking checkout was not a stub: {booking_response.text}")
+
+        replay = client.post(
+            "/api/v1/bookings",
+            json={"slot_id": slot["id"], "funding": "payment"},
+            headers=book_headers,
+        )
+        _check("booking idempotent replay", replay, 201)
+        if replay.json().get("id") != booking.get("id"):
+            raise SystemExit(f"FAIL idempotent replay created a second booking: {replay.text}")
+
+        capture = client.post(
+            f"/api/v1/payments/orders/{booking['payment']['order_id']}/simulate-capture",
+            headers=student,
+        )
+        _check("simulate payment capture", capture, 200)
+        if capture.json().get("booking_status") != "confirmed":
+            raise SystemExit(f"FAIL capture did not confirm the booking: {capture.text}")
+
+        confirmed = client.get(f"/api/v1/bookings/{booking['id']}", headers=student)
+        _check("read confirmed booking", confirmed, 200)
+        if confirmed.json().get("status") != "confirmed":
+            raise SystemExit(f"FAIL booking is not confirmed: {confirmed.text}")
+
+        _check(
+            "interviewer sees the booking",
+            client.get("/api/v1/bookings/interviewer", headers=interviewer),
+            200,
+        )
+        _check(
+            "interviewer cannot book",
+            client.post(
+                "/api/v1/bookings",
+                json={"slot_id": slot["id"], "funding": "payment"},
+                headers=interviewer,
+            ),
+            403,
+        )
+
+        entitlements = client.get("/api/v1/entitlements", headers=student)
+        _check("read entitlements", entitlements, 200)
+        if entitlements.json().get("available") != 0:
+            raise SystemExit(f"FAIL the paid credit was not consumed: {entitlements.text}")
+
+        reconciliation = client.get("/api/v1/admin/reconciliation", headers=admin)
+        _check("reconciliation", reconciliation, 200)
+        if not reconciliation.json().get("ok"):
+            raise SystemExit(f"FAIL reconciliation found orphans: {reconciliation.text}")
+        _check(
+            "student blocked from reconciliation",
+            client.get("/api/v1/admin/reconciliation", headers=student),
             403,
         )
 

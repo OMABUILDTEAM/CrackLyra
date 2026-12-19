@@ -19,12 +19,13 @@ KEY_SECRET = "rzp_test_secret"
 async def clean_orders(database: str) -> AsyncIterator[None]:
     conn = await asyncpg.connect(helpers.raw_database_url())
     try:
-        await conn.execute("DELETE FROM payment_events WHERE order_id IS NULL")
         await conn.execute("DELETE FROM payment_events")
         await conn.execute("DELETE FROM orders WHERE student_id = $1", helpers.STUDENT_ID)
+        await conn.execute("DELETE FROM entitlements WHERE student_id = $1", helpers.STUDENT_ID)
         yield
         await conn.execute("DELETE FROM payment_events")
         await conn.execute("DELETE FROM orders WHERE student_id = $1", helpers.STUDENT_ID)
+        await conn.execute("DELETE FROM entitlements WHERE student_id = $1", helpers.STUDENT_ID)
     finally:
         await conn.close()
 
@@ -264,7 +265,7 @@ async def test_webhook_marks_order_paid_and_is_idempotent(paid_client) -> None:
 
     first = await client.post("/api/v1/payments/webhook", content=body, headers=headers)
     assert first.status_code == 200
-    assert first.json()["status"] == "accepted"
+    assert first.json()["status"] == "captured"
 
     replay = await client.post("/api/v1/payments/webhook", content=body, headers=headers)
     assert replay.status_code == 200
