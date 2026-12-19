@@ -4,7 +4,7 @@
 
 **Web-First Career Preparation & Live Practice Interview Platform**
 
-[![Status](https://img.shields.io/badge/Stage-12--Week%20Build-0f766e?style=flat-square)](#key-milestones)
+[![Status](https://img.shields.io/badge/Stage-12--Week%20Build-0f766e?style=flat-square)](#roadmap-dates)
 [![Frontend](https://img.shields.io/badge/Frontend-Next.js%20%7C%20Vercel-111827?style=flat-square)](#tech-stack)
 [![Backend](https://img.shields.io/badge/Backend-FastAPI%20%7C%20Render-059669?style=flat-square)](#tech-stack)
 [![Data](https://img.shields.io/badge/Data-Supabase%20Postgres%20%2B%20Auth-3ecf8e?style=flat-square)](#tech-stack)
@@ -170,17 +170,9 @@ This is our next prototype target. These items are **not done yet** — they are
 
 ## Roadmap Dates
 
-- **By 14 December 2026:** final name, domains and social handles. The name is not final yet — CrackLyra is our working name, and the final public name will be updated in this README once it is decided.
+- **16 December 2026:** final name locked — CrackLyra. Domains and social handles are next.
 - **Next:** create the social accounts.
 - **1 January 2027:** content and marketing posting starts.
 - **March 2027:** release — the exact date is still to be decided.
 - **Logo:** to be finalised later.
 
----
-
-## Key Milestones
-
-| Milestone | Target | What Must Work |
-| :--- | :--- | :--- |
-| **Prototype** | **Before 13 Dec 2026** | Live sign-in, private CV upload, basic ATS scan, readable PDF export (allowance preserved on failure), Razorpay **Test Mode**, and clearly labeled sample booking/feedback screens. |
-| **12-Week Launch** | **Week 12** | All 4 portals live for **50–100 students/month**, concurrent-safe IST slot booking, idempotent Razorpay payments, college cohorts, Daily video room (recording off), and 1+1 retry flow. |
