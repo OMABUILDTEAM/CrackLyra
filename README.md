@@ -1,6 +1,6 @@
 <div align="center">
 
-# RoleFizz
+# CrackLyra
 
 **Web-First Career Preparation & Live Practice Interview Platform**
 
