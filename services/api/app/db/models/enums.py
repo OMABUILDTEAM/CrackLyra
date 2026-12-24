@@ -69,3 +69,5 @@ SEAT_STATUS = ENUM(
 )
 
 OUTBOX_STATUS = ENUM("pending", "sent", "failed", name="outbox_status", create_type=False)
+
+CONSENT_KIND = ENUM("no_recording", name="consent_kind", create_type=False)

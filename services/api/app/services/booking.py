@@ -33,6 +33,7 @@ from app.core.logging import get_logger
 from app.core.timezones import now_utc
 from app.db.models import Booking, Entitlement, Order, Profile, Seat, Slot
 from app.services import entitlements as ledger
+from app.services import outbox
 
 logger = get_logger(__name__)
 
@@ -45,6 +46,21 @@ class BookingOutcome:
     booking: Booking
     order: Order | None = None
     entitlement: Entitlement | None = None
+
+
+async def _enqueue_confirmation(session: AsyncSession, booking: Booking) -> None:
+    await outbox.enqueue(
+        session,
+        event_type="booking_confirmed",
+        payload={
+            "booking_id": str(booking.id),
+            "student_id": str(booking.student_id),
+            "slot_id": str(booking.slot_id),
+            "start_at_utc": booking.start_at_utc.isoformat(),
+            "end_at_utc": booking.end_at_utc.isoformat(),
+        },
+        dedupe_key=f"booking_confirmed:{booking.id}",
+    )
 
 
 # --- locking helpers --------------------------------------------------------
@@ -269,6 +285,8 @@ async def _reserve(
     if order is not None:
         order.booking_id = booking_id
         session.add(order)
+    if funding != "payment":
+        await _enqueue_confirmation(session, booking)
 
     try:
         await session.commit()
@@ -479,6 +497,7 @@ async def confirm_paid_order(
                 if slot is not None:
                     slot.status = "booked"
                     slot.hold_expires_at = None
+                await _enqueue_confirmation(session, booking)
                 logger.info(
                     "booking_confirmed",
                     booking_id=str(booking.id),
