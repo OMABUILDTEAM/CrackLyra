@@ -51,6 +51,7 @@ async def clean_scheduling(database: str) -> AsyncIterator[None]:
         await _exec(
             ("DELETE FROM payment_events", ()),
             ("DELETE FROM orders", ()),
+            ("DELETE FROM outbox", ()),
             ("DELETE FROM bookings", ()),
             ("DELETE FROM entitlements", ()),
             ("DELETE FROM slots", ()),

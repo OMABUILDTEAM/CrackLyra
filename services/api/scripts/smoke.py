@@ -23,6 +23,7 @@ DEFAULT_SECRET = "rolefizz-local-dev-secret-change-me"
 STUDENT_ID = UUID("00000000-0000-0000-0000-000000000001")
 INTERVIEWER_ID = UUID("00000000-0000-0000-0000-000000000002")
 ADMIN_ID = UUID("00000000-0000-0000-0000-000000000003")
+COLLEGE_USER_ID = UUID("00000000-0000-0000-0000-000000000004")
 
 RESUME_TEXT = """Priya Sharma
 priya@rolefizz.local | +91 90000 00000
@@ -336,6 +337,122 @@ def main() -> None:
             client.get("/api/v1/admin/reconciliation", headers=student),
             403,
         )
+
+        # --- Phase 4: college invites, sponsored booking, interviews -------
+        college = {"Authorization": f"Bearer {_token(COLLEGE_USER_ID, secret)}"}
+        cohort_response = client.post(
+            "/api/v1/college/cohorts",
+            json={"name": f"Smoke Cohort {uuid.uuid4().hex[:8]}"},
+            headers=college,
+        )
+        _check("college creates cohort", cohort_response, 201)
+        cohort = cohort_response.json()
+
+        invites_response = client.post(
+            f"/api/v1/college/cohorts/{cohort['id']}/invites",
+            json={"count": 1},
+            headers=college,
+        )
+        _check("college creates invite", invites_response, 201)
+        invite = invites_response.json()["items"][0]
+
+        redeem = client.post(
+            "/api/v1/invites/redeem",
+            json={"code": invite["invite_code"]},
+            headers=student,
+        )
+        _check("student redeems invite", redeem, 200)
+        seat = redeem.json()
+        if seat.get("status") != "claimed":
+            raise SystemExit(f"FAIL invite did not claim a seat: {redeem.text}")
+
+        _check(
+            "student blocked from college cohorts",
+            client.get("/api/v1/college/cohorts", headers=student),
+            403,
+        )
+
+        seat_start = (
+            datetime.now(UTC) + timedelta(days=400, minutes=random.randint(0, 500_000))
+        ).replace(microsecond=0)
+        seat_window = {
+            "start_at": seat_start.isoformat(),
+            "end_at": (seat_start + timedelta(hours=1)).isoformat(),
+        }
+        seat_slot_response = client.post("/api/v1/slots", json=seat_window, headers=interviewer)
+        _check("create seat slot", seat_slot_response, 201)
+        seat_slot = seat_slot_response.json()
+
+        seat_booking_response = client.post(
+            "/api/v1/bookings",
+            json={
+                "slot_id": seat_slot["id"],
+                "funding": "seat",
+                "seat_id": seat["id"],
+            },
+            headers=student,
+        )
+        _check("seat-funded booking is zero rupee", seat_booking_response, 201)
+        seat_booking = seat_booking_response.json()
+        if seat_booking.get("status") != "confirmed" or seat_booking.get("funding") != "seat":
+            raise SystemExit(
+                f"FAIL seat booking was not confirmed free: {seat_booking_response.text}"
+            )
+        if seat_booking.get("payment") is not None:
+            raise SystemExit(f"FAIL seat booking created a payment: {seat_booking_response.text}")
+
+        progress = client.get(f"/api/v1/college/cohorts/{cohort['id']}/progress", headers=college)
+        _check("college cohort progress", progress, 200)
+        if progress.json().get("used", 0) < 1:
+            raise SystemExit(f"FAIL cohort progress did not count the seat: {progress.text}")
+
+        dispatch = client.post("/api/v1/admin/maintenance/dispatch-outbox", headers=admin)
+        _check("dispatch outbox", dispatch, 200)
+        if dispatch.json().get("sent", 0) < 1:
+            raise SystemExit(f"FAIL booking confirmation was not queued: {dispatch.text}")
+
+        consent = client.post(
+            f"/api/v1/interviews/{seat_booking['id']}/consent", json={}, headers=student
+        )
+        _check("record no-recording consent", consent, 201)
+        early_join = client.post(f"/api/v1/interviews/{seat_booking['id']}/join", headers=student)
+        _check("join blocked before window", early_join, 409)
+
+        event_response = client.post(
+            f"/api/v1/interviews/{seat_booking['id']}/events",
+            json={"type": "connection_lost", "metadata": {"source": "smoke"}},
+            headers=student,
+        )
+        _check("log technical event", event_response, 201)
+        event = event_response.json()
+        if "cheating_score" in event:
+            raise SystemExit("FAIL technical events must not derive a cheating score")
+
+        context = client.post(
+            f"/api/v1/interviews/{seat_booking['id']}/context",
+            json={"event_id": event["id"], "context_note": "Smoke test interruption."},
+            headers=student,
+        )
+        _check("submit interruption context", context, 200)
+
+        issues = client.get("/api/v1/admin/issues?status=open", headers=admin)
+        _check("admin issues list", issues, 200)
+        if event["id"] not in [item["id"] for item in issues.json()["items"]]:
+            raise SystemExit(f"FAIL admin issues missing the event: {issues.text}")
+        _check(
+            "student blocked from admin issues",
+            client.get("/api/v1/admin/issues", headers=student),
+            403,
+        )
+
+        resolved = client.post(
+            f"/api/v1/admin/issues/{event['id']}/resolve",
+            json={"resolution_status": "restored"},
+            headers=admin,
+        )
+        _check("admin resolves issue", resolved, 200)
+        if resolved.json().get("resolution_status") != "restored":
+            raise SystemExit(f"FAIL issue was not restored: {resolved.text}")
 
         missing = client.get("/api/v1/me", headers={"X-Request-ID": "req_smoke"})
         if missing.headers.get("X-Request-ID") != "req_smoke":

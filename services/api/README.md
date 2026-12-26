@@ -9,7 +9,10 @@ that may rewrite existing text but can never introduce a fact, with a
 deterministic rule engine behind them when no model is available. Phase 3 adds
 interviewer availability, the booking state machine, and money: a slot is held
 for ten minutes, paid for through a validated Razorpay event, and funded by
-exactly one credit in the entitlement ledger.
+exactly one credit in the entitlement ledger. Phase 4 adds college cohorts and
+hashed invites, ₹0 sponsored bookings, recording-off interview rooms with
+consent, technical interruption events, Daily attendance webhooks, and an
+outbox for booking confirmations.
 
 ## Requirements
 
@@ -122,6 +125,25 @@ Endpoints today:
 | `GET` | `/api/v1/entitlements` | Available interview credits and their ledger |
 | `GET` | `/api/v1/admin/reconciliation` | Paid orders vs credits; orphan check (admin) |
 | `POST` | `/api/v1/admin/maintenance/expire-holds` | Run the hold reaper now (admin) |
+| `POST` | `/api/v1/admin/maintenance/dispatch-outbox` | Dispatch due outbox notifications (admin) |
+| `GET/POST` | `/api/v1/admin/colleges` | List/create colleges (admin) |
+| `GET/POST` | `/api/v1/admin/cohorts` | List/create cohorts (admin) |
+| `POST` | `/api/v1/admin/cohorts/{id}/invites` | Generate hashed invite codes (admin) |
+| `GET` | `/api/v1/admin/cohorts/{id}/seats` | List seats without codes (admin) |
+| `POST` | `/api/v1/admin/seats/{id}/revoke` | Revoke an unused/claimed seat (admin) |
+| `GET` | `/api/v1/admin/issues` | Technical events needing review (admin) |
+| `POST` | `/api/v1/admin/issues/{id}/resolve` | Mark issue reviewed/restored/dismissed (admin) |
+| `GET/POST` | `/api/v1/college/cohorts` | The caller's college cohorts |
+| `POST` | `/api/v1/college/cohorts/{id}/invites` | Generate invite codes for own cohort |
+| `GET` | `/api/v1/college/cohorts/{id}/seats` | Own cohort seats |
+| `GET` | `/api/v1/college/cohorts/{id}/progress` | Aggregate seat/booking progress |
+| `POST` | `/api/v1/invites/redeem` | Student claims a sponsored seat from a code |
+| `GET` | `/api/v1/interviews/{booking_id}` | Interview overview and room metadata |
+| `POST` | `/api/v1/interviews/{booking_id}/consent` | Record no-recording consent |
+| `POST` | `/api/v1/interviews/{booking_id}/join` | Join within time window and after consent |
+| `POST` | `/api/v1/interviews/{booking_id}/events` | Log whitelisted technical event |
+| `POST` | `/api/v1/interviews/{booking_id}/context` | Attach interruption context note |
+| `POST` | `/api/v1/interviews/webhooks/daily` | Daily attendance webhook (secret header) |
 
 ### Résumé flow
 
@@ -194,6 +216,30 @@ lazily when the slot is booked again. `Idempotency-Key` on `POST /bookings` and
 
 See [ADR 0011](../../docs/adr/0011-booking-state-machine.md).
 
+### College cohorts and invites
+
+Admin or a college coordinator creates a cohort and generates invite codes. Only
+a `sha256` hash is stored; the plaintext `crk_…` code is returned once. A student
+redeems the code to claim a seat, then books any open slot with
+`funding: "seat"` and `seat_id` for ₹0. College routes are scoped to the caller's
+`college_id`; a cross-college cohort returns `403`.
+
+### Interview rooms and technical events
+
+Joining a confirmed booking requires a `no_recording` consent record for that
+participant and happens only from `INTERVIEW_JOIN_EARLY_MINUTES` before the start
+until the end. Rooms are reused per booking and tokens are minted per join.
+Recording is forced off in code and by the `interview_rooms_recording_off` check
+constraint. Without `DAILY_API_KEY` the API returns a labelled stub room/token.
+
+Technical events (`connection_lost`, `mic_muted`, `tab_hidden`, `device_error`,
+`reconnected`) are logged with optional metadata and a student context note;
+admin issues can be resolved as `reviewed`, `restored`, or `dismissed` with an
+audit row. There is no derived cheating score anywhere in the schema or API.
+Confirmed bookings enqueue one deduplicated `booking_confirmed` outbox row.
+
+See [ADR 0012](../../docs/adr/0012-phase-4-college-room-events.md).
+
 Every error uses one envelope:
 
 ```json
@@ -248,6 +294,11 @@ uv run python scripts/smoke.py --base-url http://127.0.0.1:8000
 | `GEMINI_BREAKER_FAILURES` | no | Consecutive failures before the breaker opens (default 5) |
 | `GEMINI_BREAKER_RESET_SECONDS` | no | Cooldown before a probe call (default 60) |
 | `SLOT_HOLD_MINUTES` | no | Booking hold window (default 10) |
+| `DAILY_API_KEY` | no | Enables real Daily rooms; blank returns a stub room |
+| `DAILY_BASE_URL` | no | Daily REST base URL (default `https://api.daily.co/v1`) |
+| `DAILY_WEBHOOK_SECRET` | no | Required `Authorization: Bearer` secret for Daily webhooks |
+| `DAILY_ROOM_GRACE_MINUTES` | no | Room lifetime after interview end (default 30) |
+| `INTERVIEW_JOIN_EARLY_MINUTES` | no | How early a room opens (default 15) |
 | `LOG_LEVEL` | no | `DEBUG`, `INFO`, `WARNING`, `ERROR` |
 
 Configuration fails fast: staging/production require `SUPABASE_URL`,
@@ -263,7 +314,7 @@ services/api/
 │   ├── core/           # config, logging, errors, middleware, pagination, security
 │   ├── db/             # async engine/session and typed models
 │   ├── schemas/        # request/response models and shared envelopes
-│   ├── services/       # storage, PDF, ATS, export, Razorpay, suggestions, scheduling
+│   ├── services/       # storage, PDF, ATS, export, Razorpay, suggestions, scheduling, colleges, Daily, outbox
 │   ├── factory.py      # app assembly (middleware, routers, lifespan)
 │   └── main.py         # uvicorn entrypoint
 ├── scripts/            # local DB lifecycle, seed, OpenAPI export, smoke test
@@ -289,6 +340,10 @@ services/api/
 - Every AI suggestion is grounded against the résumé before it is stored, and
   the fallback engine cannot emit claims. See
   [ADR 0010](../../docs/adr/0010-grounded-suggestions.md).
+- Invite codes are stored only as `sha256` hashes; interview rooms have a
+  database check forcing `recording_enabled = false`; outbox rows carry a unique
+  `dedupe_key`. See
+  [ADR 0012](../../docs/adr/0012-phase-4-college-room-events.md).
 
 ## Deployment
 
