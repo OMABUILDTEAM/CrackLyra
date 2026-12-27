@@ -5,7 +5,10 @@ import { PortalShell, type PortalNavLink } from "@/components/portal/PortalShell
 import { RoleGuard } from "@/components/portal/RoleGuard";
 
 const ADMIN_LINKS: PortalNavLink[] = [
-  { label: "Overview & Metrics", href: "/admin" },
+  { label: "Overview", href: "/admin" },
+  { label: "Payments & Recon", href: "/admin/payments" },
+  { label: "Issues & Safety", href: "/admin/issues" },
+  { label: "Colleges & Seats", href: "/admin/colleges" },
 ];
 
 export default function AdminLayout({ children }: { children: ReactNode }) {

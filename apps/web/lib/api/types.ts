@@ -229,3 +229,279 @@ export interface PaymentVerifyResponse {
   status: string;
   verified: boolean;
 }
+
+export interface SimulateCaptureResponse {
+  order_id: string;
+  order_status: string;
+  booking_status: string | null;
+}
+
+// --- Scheduling & Entitlements (Phase 3) ------------------------------------
+
+export type Funding = "entitlement" | "payment" | "seat";
+
+export interface SlotCreateRequest {
+  start_at: string;
+  end_at: string;
+  timezone?: string;
+}
+
+export interface SlotUpdateRequest {
+  start_at?: string;
+  end_at?: string;
+}
+
+export interface SlotResponse {
+  id: string;
+  interviewer_id: string;
+  interviewer_name: string | null;
+  status: "open" | "held" | "booked" | "cancelled" | string;
+  start_at_utc: string;
+  end_at_utc: string;
+  start_at_ist: string;
+  end_at_ist: string;
+  duration_minutes: number;
+  hold_expires_at: string | null;
+}
+
+export interface SlotListResponse {
+  items: SlotResponse[];
+  count: number;
+}
+
+export interface BookingCreateRequest {
+  slot_id: string;
+  funding: Funding;
+  seat_id?: string | null;
+}
+
+export interface BookingResponse {
+  id: string;
+  slot_id: string;
+  student_id: string;
+  interviewer_id: string;
+  status: string;
+  funding: Funding | string;
+  entitlement_id: string | null;
+  seat_id: string | null;
+  order_id: string | null;
+  start_at_utc: string;
+  end_at_utc: string;
+  start_at_ist: string;
+  end_at_ist: string;
+  hold_expires_at: string | null;
+  cancel_reason: string | null;
+  created_at: string;
+  payment: OrderResponse | null;
+}
+
+export interface BookingListResponse {
+  items: BookingResponse[];
+  count: number;
+}
+
+export interface EntitlementItem {
+  id: string;
+  source: string;
+  status: string;
+  consumed_booking_id: string | null;
+  created_at: string;
+}
+
+export interface EntitlementSummary {
+  available: number;
+  items: EntitlementItem[];
+}
+
+export interface ReconciliationResponse {
+  paid_orders_without_entitlement: number;
+  confirmed_bookings_without_entitlement: number;
+  expired_holds_still_open: number;
+  paid_orders: number;
+  ok: boolean;
+}
+export type IssueStatusFilter = "open" | "reviewed" | "restored" | "dismissed";
+
+export interface ExpireHoldsResponse {
+  released: number;
+}
+
+export interface CollegeCreateRequest {
+  name: string;
+  domain?: string | null;
+}
+
+export interface CollegeResponse {
+  id: string;
+  name: string;
+  domain: string | null;
+  created_at: string;
+}
+
+export interface CollegeListResponse {
+  items: CollegeResponse[];
+  count: number;
+}
+
+export interface CohortCreateRequest {
+  college_id: string;
+  name: string;
+}
+
+export interface CollegeCohortCreateRequest {
+  name: string;
+}
+
+export interface CohortResponse {
+  id: string;
+  college_id: string;
+  college_name: string;
+  name: string;
+  created_at: string;
+}
+
+export interface CohortListResponse {
+  items: CohortResponse[];
+  count: number;
+}
+
+export interface InviteBatchCreateRequest {
+  count: number;
+}
+
+export interface InviteCodeItem {
+  seat_id: string;
+  cohort_id: string;
+  status: string;
+  invite_code: string;
+}
+
+export interface InviteBatchResponse {
+  items: InviteCodeItem[];
+  count: number;
+  note?: string;
+}
+
+export interface SeatResponse {
+  id: string;
+  cohort_id: string;
+  status: string;
+  claimed_by_student_id: string | null;
+  claimed_at: string | null;
+  used_at: string | null;
+  created_at: string;
+}
+
+export interface SeatListResponse {
+  items: SeatResponse[];
+  count: number;
+}
+
+export interface InviteRedeemRequest {
+  code: string;
+}
+
+export interface CohortProgressResponse {
+  total_seats: number;
+  available: number;
+  claimed: number;
+  used: number;
+  revoked: number;
+  students: number;
+  bookings_confirmed: number;
+  bookings_completed: number;
+}
+
+export interface ConsentCreateRequest {
+  kind?: "no_recording";
+  version?: string;
+}
+
+export interface ConsentResponse {
+  id: string;
+  booking_id: string;
+  user_id: string;
+  kind: string;
+  version: string;
+  accepted_at: string;
+}
+
+export interface InterviewRoomResponse {
+  provider: string;
+  room_name: string;
+  room_url: string;
+  expires_at_utc: string;
+  expires_at_ist: string;
+  recording_enabled: boolean;
+}
+
+export interface InterviewOverviewResponse {
+  booking_id: string;
+  status: string;
+  student_id: string;
+  interviewer_id: string;
+  start_at_utc: string;
+  end_at_utc: string;
+  start_at_ist: string;
+  end_at_ist: string;
+  consent_accepted: boolean;
+  consent_version: string;
+  room: InterviewRoomResponse | null;
+}
+
+export interface JoinResponse {
+  booking_id: string;
+  room_name: string;
+  room_url: string;
+  token: string;
+  provider: string;
+  is_owner: boolean;
+  recording_enabled: boolean;
+  expires_at_utc: string;
+  expires_at_ist: string;
+}
+
+export interface TechnicalEventCreateRequest {
+  type: string;
+  occurred_at?: string;
+  metadata?: Record<string, unknown>;
+}
+
+export interface TechnicalEventResponse {
+  id: string;
+  booking_id: string;
+  user_id: string | null;
+  type: string;
+  occurred_at_utc: string;
+  occurred_at_ist: string;
+  metadata: Record<string, unknown>;
+  context_note: string | null;
+  resolution_status: string;
+  resolved_by: string | null;
+  resolved_at: string | null;
+  created_at: string;
+}
+
+export interface ContextCreateRequest {
+  event_id?: string | null;
+  context_note: string;
+}
+
+export interface IssueResponse extends TechnicalEventResponse {
+  student_id: string;
+  student_name: string | null;
+}
+
+export interface IssueListResponse {
+  items: IssueResponse[];
+  count: number;
+}
+
+export interface IssueResolveRequest {
+  resolution_status: "reviewed" | "restored" | "dismissed";
+}
+
+export interface DispatchOutboxResponse {
+  sent: number;
+}
+

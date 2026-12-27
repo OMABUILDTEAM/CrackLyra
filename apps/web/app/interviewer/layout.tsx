@@ -5,7 +5,9 @@ import { PortalShell, type PortalNavLink } from "@/components/portal/PortalShell
 import { RoleGuard } from "@/components/portal/RoleGuard";
 
 const INTERVIEWER_LINKS: PortalNavLink[] = [
-  { label: "Assigned Sessions", href: "/interviewer", badge: "Soon" },
+  { label: "Dashboard", href: "/interviewer" },
+  { label: "Availability", href: "/interviewer/availability" },
+  { label: "Review Queue", href: "/interviewer/reviews" },
 ];
 
 export default function InterviewerLayout({ children }: { children: ReactNode }) {

@@ -5,7 +5,8 @@ import { PortalShell, type PortalNavLink } from "@/components/portal/PortalShell
 import { RoleGuard } from "@/components/portal/RoleGuard";
 
 const COLLEGE_LINKS: PortalNavLink[] = [
-  { label: "Cohorts & Seats", href: "/college", badge: "Soon" },
+  { label: "Dashboard", href: "/college" },
+  { label: "Cohorts & Invites", href: "/college/cohorts" },
 ];
 
 export default function CollegeLayout({ children }: { children: ReactNode }) {

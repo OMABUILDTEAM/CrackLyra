@@ -1,10 +1,13 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import {
   createOrder,
   getOrder,
+  listEntitlements,
+  simulateCapture,
   verifyPayment,
+  type EntitlementSummary,
   type OrderResponse,
   type PaymentVerifyResponse,
 } from "@/lib/api";
@@ -21,10 +24,49 @@ export default function StudentBillingPage() {
   const [lookingUp, setLookingUp] = useState(false);
   const [verifying, setVerifying] = useState(false);
   const [verifyResult, setVerifyResult] = useState<PaymentVerifyResponse | null>(null);
+  const [simulating, setSimulating] = useState(false);
+  const [entitlements, setEntitlements] = useState<EntitlementSummary | null>(null);
   const [error, setError] = useState<unknown>(null);
 
   const [paymentId, setPaymentId] = useState("");
   const [signature, setSignature] = useState("");
+
+  const loadEntitlements = useCallback(async () => {
+    if (!token) return;
+    try {
+      setEntitlements(await listEntitlements(token));
+    } catch {
+      // Non-blocking summary
+    }
+  }, [token]);
+
+  useEffect(() => {
+    if (!token) return;
+    let cancelled = false;
+    listEntitlements(token)
+      .then((res) => {
+        if (!cancelled) setEntitlements(res);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [token]);
+
+  const handleSimulateCapture = async () => {
+    if (!token || !order) return;
+    setSimulating(true);
+    setError(null);
+    try {
+      const res = await simulateCapture(token, order.order_id);
+      setOrder((prev) => (prev ? { ...prev, status: res.order_status } : prev));
+      await loadEntitlements();
+    } catch (err) {
+      setError(err);
+    } finally {
+      setSimulating(false);
+    }
+  };
 
   const handleCreateOrder = async () => {
     if (!token) return;
@@ -95,6 +137,15 @@ export default function StudentBillingPage() {
       </div>
 
       {error ? <ErrorAlert error={error} /> : null}
+
+      <div className="rounded-2xl border border-line bg-card p-5">
+        <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-ink-muted">
+          Available interview credits
+        </p>
+        <p className="mt-1.5 font-mono text-2xl font-semibold tabular-nums text-ink">
+          {entitlements ? entitlements.available : "—"}
+        </p>
+      </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
         {/* Create order */}
@@ -200,6 +251,22 @@ export default function StudentBillingPage() {
               <span>
                 Payment verified ({humanizeSnake(verifyResult.status)}).
               </span>
+            </div>
+          ) : null}
+
+          {order.stub && order.status === "pending" ? (
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-5">
+              <p className="text-[13px] text-ink-secondary">
+                Local/test stub order — simulate capture to grant an interview credit.
+              </p>
+              <button
+                type="button"
+                disabled={simulating}
+                onClick={() => void handleSimulateCapture()}
+                className="h-9.5 rounded-lg bg-accent px-4 text-[13px] font-medium text-white hover:bg-accent-hover disabled:opacity-55 cursor-pointer"
+              >
+                {simulating ? "Simulating..." : "Simulate capture"}
+              </button>
             </div>
           ) : null}
 

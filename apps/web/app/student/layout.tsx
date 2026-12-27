@@ -5,10 +5,13 @@ import { PortalShell, type PortalNavLink } from "@/components/portal/PortalShell
 import { RoleGuard } from "@/components/portal/RoleGuard";
 
 const STUDENT_LINKS: PortalNavLink[] = [
-  { label: "Dashboard", href: "/student" },
+  { label: "Home", href: "/student" },
   { label: "Resumes", href: "/student/resume" },
   { label: "ATS Review", href: "/student/ats" },
-  { label: "Interviews", href: "/student/interviews", badge: "Soon" },
+  { label: "Screening", href: "/student/screening" },
+  { label: "Booking", href: "/student/interviews" },
+  { label: "Device Check", href: "/student/device-check" },
+  { label: "Reports", href: "/student/feedback" },
   { label: "Billing", href: "/student/billing" },
   { label: "Profile", href: "/student/profile" },
 ];
