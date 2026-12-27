@@ -1,6 +1,6 @@
 # Architecture Decision Records
 
-Short, numbered records of decisions that shape the RoleFizz backend.
+Short, numbered records of decisions that shape the CrackLyra backend.
 
 | ADR | Decision |
 | :--- | :--- |
@@ -14,6 +14,8 @@ Short, numbered records of decisions that shape the RoleFizz backend.
 | [0008](0008-export-allowance-and-entitlements.md) | Free export allowance is a locked database fact |
 | [0009](0009-razorpay-test-mode-and-webhooks.md) | Razorpay test mode behind one adapter, idempotent webhooks |
 | [0010](0010-grounded-suggestions.md) | Suggestions are validated against the résumé, never trusted |
+| [0011](0011-booking-state-machine.md) | Slot holds, one-credit-per-booking, and validated payment events |
+| [0012](0012-phase-4-college-room-events.md) | Hashed invites, recording-off rooms, technical events, outbox |
 
 Add a new record for decisions that change module boundaries, data ownership,
 authentication/authorization, money, or public API shape. Do not rewrite an

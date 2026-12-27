@@ -1,12 +1,18 @@
-# RoleFizz API
+# CrackLyra API
 
-FastAPI backend for RoleFizz. Phase 0 built the foundation: configuration,
+FastAPI backend for CrackLyra. Phase 0 built the foundation: configuration,
 logging, error contract, JWT verification, role guards, database session layer,
 SQL schema, health endpoints, tests, and CI. Phase 1 adds the prototype spine:
 résumé upload/scan/export with a one-free-export allowance, and Razorpay
 test-mode payments. Phase 2 adds résumé intelligence: grounded AI suggestions
 that may rewrite existing text but can never introduce a fact, with a
-deterministic rule engine behind them when no model is available.
+deterministic rule engine behind them when no model is available. Phase 3 adds
+interviewer availability, the booking state machine, and money: a slot is held
+for ten minutes, paid for through a validated Razorpay event, and funded by
+exactly one credit in the entitlement ledger. Phase 4 adds college cohorts and
+hashed invites, ₹0 sponsored bookings, recording-off interview rooms with
+consent, technical interruption events, Daily attendance webhooks, and an
+outbox for booking confirmations.
 
 ## Requirements
 
@@ -102,8 +108,42 @@ Endpoints today:
 | `GET` | `/api/v1/resumes/{id}/exports/{export_id}/download` | Re-download a previous export |
 | `POST` | `/api/v1/payments/orders` | Create a test-mode Razorpay order |
 | `GET` | `/api/v1/payments/orders/{id}` | Read one order |
+| `POST` | `/api/v1/payments/orders/{id}/simulate-capture` | Local/test only: confirm a stub capture |
 | `POST` | `/api/v1/payments/verify` | Verify the checkout signature |
 | `POST` | `/api/v1/payments/webhook` | HMAC-verified Razorpay webhook |
+| `POST` | `/api/v1/slots` | Publish an availability window (interviewer) |
+| `GET` | `/api/v1/slots` | List bookable slots, soonest first |
+| `GET` | `/api/v1/slots/mine` | An interviewer's own slots |
+| `GET` | `/api/v1/slots/{id}` | Read one slot |
+| `PATCH` | `/api/v1/slots/{id}` | Move or resize an unbooked slot |
+| `DELETE` | `/api/v1/slots/{id}` | Soft-cancel an unbooked slot |
+| `POST` | `/api/v1/bookings` | Hold a slot and fund it by credit, seat, or payment |
+| `GET` | `/api/v1/bookings` | The student's bookings |
+| `GET` | `/api/v1/bookings/interviewer` | Bookings against the caller's slots |
+| `GET` | `/api/v1/bookings/{id}` | Read one booking (student, interviewer, admin) |
+| `POST` | `/api/v1/bookings/{id}/cancel` | Cancel a future interview and return the credit |
+| `GET` | `/api/v1/entitlements` | Available interview credits and their ledger |
+| `GET` | `/api/v1/admin/reconciliation` | Paid orders vs credits; orphan check (admin) |
+| `POST` | `/api/v1/admin/maintenance/expire-holds` | Run the hold reaper now (admin) |
+| `POST` | `/api/v1/admin/maintenance/dispatch-outbox` | Dispatch due outbox notifications (admin) |
+| `GET/POST` | `/api/v1/admin/colleges` | List/create colleges (admin) |
+| `GET/POST` | `/api/v1/admin/cohorts` | List/create cohorts (admin) |
+| `POST` | `/api/v1/admin/cohorts/{id}/invites` | Generate hashed invite codes (admin) |
+| `GET` | `/api/v1/admin/cohorts/{id}/seats` | List seats without codes (admin) |
+| `POST` | `/api/v1/admin/seats/{id}/revoke` | Revoke an unused/claimed seat (admin) |
+| `GET` | `/api/v1/admin/issues` | Technical events needing review (admin) |
+| `POST` | `/api/v1/admin/issues/{id}/resolve` | Mark issue reviewed/restored/dismissed (admin) |
+| `GET/POST` | `/api/v1/college/cohorts` | The caller's college cohorts |
+| `POST` | `/api/v1/college/cohorts/{id}/invites` | Generate invite codes for own cohort |
+| `GET` | `/api/v1/college/cohorts/{id}/seats` | Own cohort seats |
+| `GET` | `/api/v1/college/cohorts/{id}/progress` | Aggregate seat/booking progress |
+| `POST` | `/api/v1/invites/redeem` | Student claims a sponsored seat from a code |
+| `GET` | `/api/v1/interviews/{booking_id}` | Interview overview and room metadata |
+| `POST` | `/api/v1/interviews/{booking_id}/consent` | Record no-recording consent |
+| `POST` | `/api/v1/interviews/{booking_id}/join` | Join within time window and after consent |
+| `POST` | `/api/v1/interviews/{booking_id}/events` | Log whitelisted technical event |
+| `POST` | `/api/v1/interviews/{booking_id}/context` | Attach interruption context note |
+| `POST` | `/api/v1/interviews/webhooks/daily` | Daily attendance webhook (secret header) |
 
 ### Résumé flow
 
@@ -149,8 +189,56 @@ contract and its trade-offs.
 Without `RAZORPAY_KEY_ID`/`RAZORPAY_KEY_SECRET` the order endpoint returns
 `stub: true` plus a `stub_...` order id so the frontend can build checkout
 locally. With keys set, orders are created against the Razorpay test API and
-`/verify` checks the `order_id|payment_id` HMAC. Webhooks are insert-first on
-`payment_events.razorpay_event_id`, so replays answer `{"status": "duplicate"}`.
+`/verify` checks the `order_id|payment_id` HMAC **and** that the order id matches
+the order being verified. Webhooks are insert-first on
+`payment_events.razorpay_event_id`, so replays answer
+`{"status": "duplicate"}`.
+
+### Booking flow
+
+A slot has at most one active booking; the partial unique index and the GiST
+exclusion constraints decide races, so exactly one of two simultaneous requests
+wins and the loser gets `409 slot_unavailable`.
+
+- `funding: "entitlement"` spends an existing credit and confirms immediately.
+- `funding: "seat"` mints a `sponsored_seat` credit from the claimed seat and
+  confirms at ₹0.
+- `funding: "payment"` creates a pending order tied to the booking and holds the
+  slot for `SLOT_HOLD_MINUTES`. `payment.captured` (or `/verify`) mints the
+  credit and confirms; `payment.failed` releases the slot; a refund revokes an
+  unspent credit. Capture events are checked against the order's amount and
+  currency before anything is confirmed.
+
+A hold that lapses is released by `scripts/reap_holds.py` (run it from cron) or
+lazily when the slot is booked again. `Idempotency-Key` on `POST /bookings` and
+`POST /payments/orders` replays the first response instead of booking twice.
+`simulate-capture` is the local/test shortcut when no Razorpay keys exist.
+
+See [ADR 0011](../../docs/adr/0011-booking-state-machine.md).
+
+### College cohorts and invites
+
+Admin or a college coordinator creates a cohort and generates invite codes. Only
+a `sha256` hash is stored; the plaintext `crk_…` code is returned once. A student
+redeems the code to claim a seat, then books any open slot with
+`funding: "seat"` and `seat_id` for ₹0. College routes are scoped to the caller's
+`college_id`; a cross-college cohort returns `403`.
+
+### Interview rooms and technical events
+
+Joining a confirmed booking requires a `no_recording` consent record for that
+participant and happens only from `INTERVIEW_JOIN_EARLY_MINUTES` before the start
+until the end. Rooms are reused per booking and tokens are minted per join.
+Recording is forced off in code and by the `interview_rooms_recording_off` check
+constraint. Without `DAILY_API_KEY` the API returns a labelled stub room/token.
+
+Technical events (`connection_lost`, `mic_muted`, `tab_hidden`, `device_error`,
+`reconnected`) are logged with optional metadata and a student context note;
+admin issues can be resolved as `reviewed`, `restored`, or `dismissed` with an
+audit row. There is no derived cheating score anywhere in the schema or API.
+Confirmed bookings enqueue one deduplicated `booking_confirmed` outbox row.
+
+See [ADR 0012](../../docs/adr/0012-phase-4-college-room-events.md).
 
 Every error uses one envelope:
 
@@ -206,6 +294,11 @@ uv run python scripts/smoke.py --base-url http://127.0.0.1:8000
 | `GEMINI_BREAKER_FAILURES` | no | Consecutive failures before the breaker opens (default 5) |
 | `GEMINI_BREAKER_RESET_SECONDS` | no | Cooldown before a probe call (default 60) |
 | `SLOT_HOLD_MINUTES` | no | Booking hold window (default 10) |
+| `DAILY_API_KEY` | no | Enables real Daily rooms; blank returns a stub room |
+| `DAILY_BASE_URL` | no | Daily REST base URL (default `https://api.daily.co/v1`) |
+| `DAILY_WEBHOOK_SECRET` | no | Required `Authorization: Bearer` secret for Daily webhooks |
+| `DAILY_ROOM_GRACE_MINUTES` | no | Room lifetime after interview end (default 30) |
+| `INTERVIEW_JOIN_EARLY_MINUTES` | no | How early a room opens (default 15) |
 | `LOG_LEVEL` | no | `DEBUG`, `INFO`, `WARNING`, `ERROR` |
 
 Configuration fails fast: staging/production require `SUPABASE_URL`,
@@ -221,7 +314,7 @@ services/api/
 │   ├── core/           # config, logging, errors, middleware, pagination, security
 │   ├── db/             # async engine/session and typed models
 │   ├── schemas/        # request/response models and shared envelopes
-│   ├── services/       # storage, PDF, ATS scan, export, Razorpay, suggestions
+│   ├── services/       # storage, PDF, ATS, export, Razorpay, suggestions, scheduling, colleges, Daily, outbox
 │   ├── factory.py      # app assembly (middleware, routers, lifespan)
 │   └── main.py         # uvicorn entrypoint
 ├── scripts/            # local DB lifecycle, seed, OpenAPI export, smoke test
@@ -240,9 +333,17 @@ services/api/
 - Roles live in `profiles.role`, never in JWT `user_metadata`.
 - Booking and slot races are decided by PostgreSQL constraints (exclusion
   constraints and partial unique indexes), not application locks.
+- A booking is funded by exactly one ledger row. `UNIQUE (source, source_ref_id)`
+  makes a replayed payment mint once; `entitlements_consumed_booking_uidx` makes
+  a booking consume at most one credit. See
+  [ADR 0011](../../docs/adr/0011-booking-state-machine.md).
 - Every AI suggestion is grounded against the résumé before it is stored, and
   the fallback engine cannot emit claims. See
   [ADR 0010](../../docs/adr/0010-grounded-suggestions.md).
+- Invite codes are stored only as `sha256` hashes; interview rooms have a
+  database check forcing `recording_enabled = false`; outbox rows carry a unique
+  `dedupe_key`. See
+  [ADR 0012](../../docs/adr/0012-phase-4-college-room-events.md).
 
 ## Deployment
 

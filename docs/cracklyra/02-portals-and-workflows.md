@@ -1,19 +1,19 @@
-# RoleFizz Portals and Workflows
+# CrackLyra Portals, UI/UX & App Flow
 
-**Status:** Draft for 12-week launch | **Source:** Aligned with the RoleFizz Platform Architecture diagram and [01-product-requirements.md](./01-product-requirements.md)  
+**Status:** Synced with `OMABUILDTEAM/CrackLyra` (18 Dec 2026) | **Next UI Target:** 20 Dec 2026 Prototype Mockup  
 **Related Docs:** [01-product-requirements.md](./01-product-requirements.md) | [03-technical-architecture.md](./03-technical-architecture.md) | [04-delivery-and-testing.md](./04-delivery-and-testing.md)
 
 ---
 
 ## 1. Public Pages & Four Portals
 
-RoleFizz has public marketing/sign-in pages and **four role-based portals**: **Student**, **Interviewer**, **Admin**, and **College**. Every page enforces `REQ-01` (role-based access).
+CrackLyra has public marketing/sign-in pages and **four role-based portals**: **Student**, **Interviewer**, **Admin**, and **College**. Every page enforces `REQ-01` (role-based access).
 
 | Role | Page | Main Action | Information Shown | Permission Boundary |
 | :--- | :--- | :--- | :--- | :--- |
-| **Public** | Landing & Pricing | Learn about RoleFizz; click Sign In | Free résumé offer, live human interview overview, INR pricing (when finalized per `DEC-03`) | Anyone on the internet; no student/user data exposed. |
-| **Public** | Sign-In / Sign-Up | Authenticate via Supabase Auth | Email/password or magic-link login; college invite code entry | Unauthenticated; routes user to their role portal after sign-in. |
-| **Student** | Dashboard & Profile | View next step; update degree/target role | Priya's current status (résumé state, upcoming booking in IST, retry status), profile details | Own student record only (`user_id = auth.uid()`). |
+| **Public** | Landing, Waitlist & Mock Jobs | Learn about CrackLyra; join waitlist; click "Join Interview" | Free résumé offer, live human interview overview, waitlist form, mock jobs list, INR pricing (`DEC-03`) | Anyone on the internet; clicking "Join Interview" prompts sign-up (`20 Dec` target). |
+| **Public** | Sign-In / Sign-Up | Authenticate via Supabase Auth | Email/password or magic-link login; college invite code entry; post-signup reveal of interview-prep & résumé products | Unauthenticated; routes user to their role portal after sign-in. |
+| **Student** | Dashboard & Profile | View next step; configure job-details setup; update target role | Priya's current status (résumé state, interview-prep & résumé products, upcoming booking in IST, retry status), job-details setup | Own student record only (`user_id = auth.uid()`). |
 | **Student** | Résumé Builder | Create from scratch or upload CV; edit text; export PDF | Structured sections (Contact, Education, Skills, Projects), editable text, free export allowance (`REQ-02`) | Own résumé versions only. |
 | **Student** | ATS Review (ATS Findings) | Paste a Job Description (JD); run scan; apply grounded edits | Separate Readability/Section findings vs. JD Match findings, estimated score, AI suggestions (`REQ-03`) | Own résumé and scan results only. |
 | **Student** | Booking & Retry Status | Pick an IST slot; apply college seat or pay; book retry | Available interviewer slots in IST, package/retry eligibility (`REQ-07`), sponsored seat status (`REQ-06`) | Can only book for self; cannot view other students' bookings. |

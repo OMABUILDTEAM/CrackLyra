@@ -1,6 +1,6 @@
-# RoleFizz Delivery Plan and Testing Matrix
+# CrackLyra Delivery Plan and Testing Matrix
 
-**Status:** 12-week execution plan | **Milestone 1:** Before Sunday, 13 December 2026 (Prototype — 2-week sprint)  
+**Status:** 12-week execution plan (Synced 18 Dec 2026) | **Next Target:** 20 Dec 2026 Prototype | **Public Release:** March 2027  
 **Related Docs:** [01-product-requirements.md](./01-product-requirements.md) | [02-portals-and-workflows.md](./02-portals-and-workflows.md) | [03-technical-architecture.md](./03-technical-architecture.md)
 
 ---
@@ -22,16 +22,25 @@
 
 ---
 
-## 2. Prototype Milestone: Before Sunday, 13 December 2026
+## 2. Current Build Status & 20 December 2026 Prototype Target
 
-**Goal:** Prove the core student résumé journey works live end-to-end within two Sundays (by **13 Dec 2026**), while clearly labeling sample booking/feedback screens.
+### Completed Backend Phases (`CrackLyra`)
+* **Phase 0 (`main`):** FastAPI foundation, JWT/RBAC, SQL migrations `0001`–`0011`, ADRs `0001`–`0006`, CI & tests.
+* **Phase 1 (`dev`, PR #2):** Résumé upload/scan/export, 1-free-export allowance, Razorpay test-mode payments.
+* **Phase 2 (`dev`, PR #3):** Grounded Gemini suggestions with deterministic rule-engine fallback (`0012_suggestion_feedback.sql`).
+* **Phase 3 (`feat/phase-3-booking-payments`):** Interviewer slots, 10-min slot holds, booking state machine, validated payments, entitlement ledger (`0013_booking_payments.sql`).
+* **Render Fix (`dev`, PR #5):** `render.yaml` free-plan config and storage path guard.
 
-### What Must Work Live by 13 Dec 2026
-1. **Sign-In (`REQ-01`):** Student signs in via Supabase Auth and lands on Student Dashboard.
-2. **Private CV Upload (`REQ-02`):** Priya (a final-year undergraduate student) uploads a CV; FastAPI stores it in private Supabase Storage.
-3. **Basic ATS Scan (`REQ-03`):** FastAPI extracts text, runs readability/section checks + basic JD keyword match, and returns findings.
-4. **Readable PDF Export (`REQ-02`):** Student edits text and downloads a clean, readable PDF (failed export preserves the free allowance).
-5. **Test-Mode & Sample Labels:** Razorpay runs in **Test Mode** only. Booking slots and feedback report screens are **clearly labeled as sample data** (`SAMPLE — Prototype Preview`).
+### Next Prototype Target: 20 December 2026 (Frontend & UX)
+* [ ] UI mockup ready, including a mock jobs list
+* [ ] Clicking **"Join Interview"** prompts the user to sign up
+* [ ] After sign-up, the interview-preparation and résumé products are visible
+* [ ] Job-details setup defined
+* [ ] Better landing page with a waitlist
+
+### Roadmap Dates
+* **1 January 2027:** Content and marketing posting starts (final brand name, domains, and social handles finalized).
+* **March 2027:** Public release (exact date TBD).
 
 ---
 

@@ -1,10 +1,10 @@
 <div align="center">
 
-# RoleFizz
+# CrackLyra
 
 **Web-First Career Preparation & Live Practice Interview Platform**
 
-[![Status](https://img.shields.io/badge/Stage-12--Week%20Build-0f766e?style=flat-square)](#key-milestones)
+[![Status](https://img.shields.io/badge/Stage-12--Week%20Build-0f766e?style=flat-square)](#roadmap-dates)
 [![Frontend](https://img.shields.io/badge/Frontend-Next.js%20%7C%20Vercel-111827?style=flat-square)](#tech-stack)
 [![Backend](https://img.shields.io/badge/Backend-FastAPI%20%7C%20Render-059669?style=flat-square)](#tech-stack)
 [![Data](https://img.shields.io/badge/Data-Supabase%20Postgres%20%2B%20Auth-3ecf8e?style=flat-square)](#tech-stack)
@@ -14,13 +14,13 @@
 
 </div>
 
-> **Note on the name:** RoleFizz is our working name. The final public name is being finalised and will be updated here once it is decided.
+> **Note on the name:** CrackLyra is our working name. The final public name is being finalised and will be updated here once it is decided.
 
 ---
 
-## What RoleFizz Delivers
+## What CrackLyra Delivers
 
-RoleFizz launches with a focused cohort of **50–100 students per month** (individual students and college-sponsored cohorts):
+CrackLyra launches with a focused cohort of **50–100 students per month** (individual students and college-sponsored cohorts):
 
 1. **Free ATS-Friendly Résumé:** Every student gets **1 free résumé**—upload an existing CV or build from scratch, review honest Readability/Section checks separately from Job Description (JD) Match, apply grounded AI suggestions, and export a readable PDF. *(A failed export never consumes the free allowance.)*
 2. **Live Human Practice Interviews (INR & IST):** Students book a 1-on-1 live interview with a human interviewer in **Indian Standard Time (IST)** via **Razorpay** or a **college-sponsored seat** (which bypasses checkout).
@@ -33,10 +33,10 @@ RoleFizz launches with a focused cohort of **50–100 students per month** (indi
 
 | # | Document | What It Covers | Primary Audience |
 | :-: | :--- | :--- | :--- |
-| **1** | **[Product Requirements (PRD)](./docs/rolefizz/01-product-requirements.md)** | Problem statement, free vs. paid model, approved rules (`REQ-01`–`REQ-10`), metrics, and open decisions (`DEC-01`–`DEC-04`) | **All Team Members** |
-| **2** | **[Portals & Workflows](./docs/rolefizz/02-portals-and-workflows.md)** | Public pages + all 4 portals (Student, Interviewer, Admin, College), Mermaid flows, and edge-case UI states | **Frontend**, **Product**, **College Ops**, **QA** |
-| **3** | **[Technical Architecture](./docs/rolefizz/03-technical-architecture.md)** | System diagram, API-to-DB mapping, concurrency guards, AI fallback, hosting upgrade path, and cost assumptions | **Backend**, **Frontend**, **Architecture Reviewer** |
-| **4** | **[Delivery & Testing Plan](./docs/rolefizz/04-delivery-and-testing.md)** | Role ownership, 13 Dec prototype milestone, 12-week roadmap, and 10-case QA test matrix | **QA & Release**, **Engineering**, **Product** |
+| **1** | **[Product Requirements (PRD)](./docs/cracklyra/01-product-requirements.md)** | Problem statement, free vs. paid model, approved rules (`REQ-01`–`REQ-10`), metrics, and open decisions (`DEC-01`–`DEC-04`) | **All Team Members** |
+| **2** | **[Portals & Workflows](./docs/cracklyra/02-portals-and-workflows.md)** | Public pages + all 4 portals (Student, Interviewer, Admin, College), Mermaid flows, and edge-case UI states | **Frontend**, **Product**, **College Ops**, **QA** |
+| **3** | **[Technical Architecture](./docs/cracklyra/03-technical-architecture.md)** | System diagram, API-to-DB mapping, concurrency guards, AI fallback, hosting upgrade path, and cost assumptions | **Backend**, **Frontend**, **Architecture Reviewer** |
+| **4** | **[Delivery & Testing Plan](./docs/cracklyra/04-delivery-and-testing.md)** | Role ownership, 13 Dec prototype milestone, 12-week roadmap, and 10-case QA test matrix | **QA & Release**, **Engineering**, **Product** |
 
 ---
 
@@ -48,11 +48,11 @@ RoleFizz launches with a focused cohort of **50–100 students per month** (indi
 > decisions behind it.
 
 ```text
-RollFIzz/
+CrackLyra/
 ├── README.md                                  # Project overview, reading order & folder guide
 │
 ├── docs/
-│   └── rolefizz/
+│   └── cracklyra/
 │       ├── 01-product-requirements.md         # Rules (REQ-01..REQ-10), scope, metrics & decisions
 │       ├── 02-portals-and-workflows.md        # 4-portal matrix, Mermaid flows & edge-case states
 │       ├── 03-technical-architecture.md       # System diagram, endpoints, DB entities & guards
@@ -88,8 +88,8 @@ RollFIzz/
 | :--- | :--- | :--- |
 | **Frontend Engineer** | `apps/web/app/`, `apps/web/components/`, `apps/web/lib/` | Sign-in routing, CV upload UI, ATS review, PDF download |
 | **Backend Engineer** | `services/api/app/`, `supabase/migrations/` | Auth JWT guard, private storage upload, basic scan, PDF export |
-| **ATS & Metrics Lead** | `docs/rolefizz/` & `services/api/tests/` | Sample CVs (including no-work-experience) & expected findings |
-| **QA & Release Lead** | `docs/rolefizz/04-delivery-and-testing.md` & `services/api/tests/` | End-to-end verification of the 10-case Test Matrix |
+| **ATS & Metrics Lead** | `docs/cracklyra/` & `services/api/tests/` | Sample CVs (including no-work-experience) & expected findings |
+| **QA & Release Lead** | `docs/cracklyra/04-delivery-and-testing.md` & `services/api/tests/` | End-to-end verification of the 10-case Test Matrix |
 
 ---
 
@@ -170,17 +170,9 @@ This is our next prototype target. These items are **not done yet** — they are
 
 ## Roadmap Dates
 
-- **By 14 December 2026:** final name, domains and social handles. The name is not final yet — RoleFizz is our working name, and the final public name will be updated in this README once it is decided.
+- **16 December 2026:** final name locked — CrackLyra. Domains and social handles are next.
 - **Next:** create the social accounts.
 - **1 January 2027:** content and marketing posting starts.
 - **March 2027:** release — the exact date is still to be decided.
 - **Logo:** to be finalised later.
 
----
-
-## Key Milestones
-
-| Milestone | Target | What Must Work |
-| :--- | :--- | :--- |
-| **Prototype** | **Before 13 Dec 2026** | Live sign-in, private CV upload, basic ATS scan, readable PDF export (allowance preserved on failure), Razorpay **Test Mode**, and clearly labeled sample booking/feedback screens. |
-| **12-Week Launch** | **Week 12** | All 4 portals live for **50–100 students/month**, concurrent-safe IST slot booking, idempotent Razorpay payments, college cohorts, Daily video room (recording off), and 1+1 retry flow. |

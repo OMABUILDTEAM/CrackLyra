@@ -65,6 +65,13 @@ class Settings(BaseSettings):
     slot_hold_minutes: int = 10
     seed_default_password: str = ""
 
+    # Daily (video rooms). Without a key the API returns a labelled stub room.
+    daily_api_key: str = ""
+    daily_base_url: str = "https://api.daily.co/v1"
+    daily_webhook_secret: str = ""
+    daily_room_grace_minutes: int = 30
+    interview_join_early_minutes: int = 15
+
     @field_validator("database_url", "database_direct_url", mode="before")
     @classmethod
     def normalize_postgres_url(cls, value: object) -> object:
@@ -95,6 +102,10 @@ class Settings(BaseSettings):
     @property
     def ai_enabled(self) -> bool:
         return bool(self.gemini_api_key)
+
+    @property
+    def daily_enabled(self) -> bool:
+        return bool(self.daily_api_key)
 
     @property
     def local_storage_root(self) -> Path:
